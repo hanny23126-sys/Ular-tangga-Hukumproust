@@ -1,0 +1,3386 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ular Tangga: Hukum Proust</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka untuk judul ceria & Plus Jakarta Sans untuk keterbacaan optimal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Fredoka', 'sans-serif'],
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 2s infinite',
+                        'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'wiggle': 'wiggle 0.4s ease-in-out infinite',
+                        'pop': 'pop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+                    },
+                    keyframes: {
+                        wiggle: {
+                            '0%, 100%': { transform: 'rotate(-8deg) scale(1.05)' },
+                            '50%': { transform: 'rotate(8deg) scale(1.05)' },
+                        },
+                        pop: {
+                            '0%': { transform: 'scale(0.8)', opacity: '0' },
+                            '100%': { transform: 'scale(1)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at top left, #e0e7ff 0%, #f8fafc 45%, #fef3c7 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, .font-game {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* =========================================================
+           VISUAL PAPAN ESTETIK TEGAK LURUS (PAS DI LAYAR TANPA GESER)
+        ========================================================== */
+        .board-scroll-wrapper {
+            width: 100%;
+            overflow: visible;
+            padding: 2px 0 6px 0;
+        }
+        .board-stage {
+            width: 100%;
+            max-width: min(100%, 440px);
+            margin: 0 auto;
+        }
+        @media (min-width: 640px) {
+            .board-stage {
+                max-width: min(100%, 540px);
+            }
+        }
+        @media (min-width: 1024px) {
+            .board-stage {
+                max-width: min(68vh, 590px);
+            }
+        }
+        .board-3d-frame {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border-radius: 1.25rem;
+            background: linear-gradient(145deg, #312e81 0%, #1e1b4b 100%);
+            padding: 8px;
+            box-shadow:
+                0 8px 0 #1e1b4b,
+                0 16px 32px -6px rgba(30, 27, 75, 0.28),
+                inset 0 1px 2px rgba(255, 255, 255, 0.28);
+        }
+        .board-grid-10x10 {
+            display: grid;
+            grid-template-columns: repeat(10, minmax(0, 1fr));
+            grid-template-rows: repeat(10, minmax(0, 1fr));
+            width: 100%;
+            height: 100%;
+            border-radius: 0.95rem;
+            overflow: hidden;
+            background: #f8fafc;
+            box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.18);
+        }
+        .board-cell {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 4px 5px;
+            border: 0.5px solid rgba(255, 255, 255, 0.9);
+            box-shadow:
+                inset 0 1px 2px rgba(255, 255, 255, 0.92),
+                inset 0 -1.5px 2px rgba(15, 23, 42, 0.08);
+            transition: filter 0.2s ease;
+            user-select: none;
+        }
+        .board-cell:hover {
+            filter: brightness(1.03);
+            z-index: 5;
+        }
+
+        /* Pion Bidak 3D Klasik Estetik (Alas Bulat + Kerah Emas + Badan 3D + Kepala Hewan) */
+        .pawn-token-3d {
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            filter: drop-shadow(0 5px 5px rgba(15, 23, 42, 0.38));
+        }
+        .pawn-token-3d:hover {
+            transform: translateY(-3px) scale(1.08);
+        }
+        .pawn-figure-3d {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .pawn-head-3d {
+            position: relative;
+            z-index: 4;
+            background-image:
+                radial-gradient(circle at 28% 22%, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.2) 32%, rgba(255,255,255,0) 62%),
+                linear-gradient(160deg, rgba(255,255,255,0.25) 0%, rgba(15,23,42,0.22) 100%);
+            box-shadow:
+                inset 0 -3px 4px rgba(15, 23, 42, 0.28),
+                0 2px 4px rgba(15, 23, 42, 0.25);
+        }
+        .pawn-collar-3d {
+            position: relative;
+            z-index: 3;
+            margin-top: -3px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #fde68a 0%, #f59e0b 50%, #b45309 100%);
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.3);
+        }
+        .pawn-body-3d {
+            position: relative;
+            z-index: 2;
+            margin-top: -2px;
+            clip-path: polygon(22% 0%, 78% 0%, 100% 100%, 0% 100%);
+            background-image: linear-gradient(95deg, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.12) 42%, rgba(15,23,42,0.34) 100%);
+        }
+        .pawn-base-3d {
+            position: relative;
+            z-index: 1;
+            margin-top: -3px;
+            border-radius: 9999px;
+            background-image:
+                radial-gradient(circle at 35% 28%, rgba(255,255,255,0.75) 0%, rgba(15,23,42,0.35) 100%);
+            box-shadow:
+                inset 0 1px 1px rgba(255,255,255,0.7),
+                0 2.5px 0 rgba(15, 23, 42, 0.5);
+        }
+
+        /* =========================================================
+           DADU KUBUS 3D INTERAKTIF (6 SISI NYATA)
+        ========================================================== */
+        .cube-scene {
+            width: 76px;
+            height: 76px;
+            perspective: 520px;
+            margin: 0 auto;
+        }
+        .cube-3d {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+            transform: rotateX(-16deg) rotateY(22deg);
+        }
+        .cube-3d.rolling {
+            animation: cubeSpin3D 0.45s linear infinite;
+        }
+        @keyframes cubeSpin3D {
+            0%   { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+            50%  { transform: rotateX(180deg) rotateY(220deg) rotateZ(90deg); }
+            100% { transform: rotateX(360deg) rotateY(360deg) rotateZ(180deg); }
+        }
+        .cube-face {
+            position: absolute;
+            width: 76px;
+            height: 76px;
+            border-radius: 16px;
+            background: linear-gradient(145deg, #ffffff, #f1f5f9);
+            border: 2.5px solid #6366f1;
+            box-shadow: inset 0 0 10px rgba(99, 102, 241, 0.15);
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            padding: 11px;
+            place-items: center;
+            backface-visibility: hidden;
+        }
+        .pip {
+            width: 11px;
+            height: 11px;
+            border-radius: 9999px;
+            background: radial-gradient(circle at 35% 35%, #4f46e5, #1e1b4b);
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.4);
+        }
+        .pip.red {
+            background: radial-gradient(circle at 35% 35%, #f43f5e, #9f1239);
+        }
+        .face-1 { transform: rotateY(0deg) translateZ(38px); }
+        .face-2 { transform: rotateY(90deg) translateZ(38px); }
+        .face-3 { transform: rotateY(180deg) translateZ(38px); }
+        .face-4 { transform: rotateY(-90deg) translateZ(38px); }
+        .face-5 { transform: rotateX(90deg) translateZ(38px); }
+        .face-6 { transform: rotateX(-90deg) translateZ(38px); }
+
+        /* Scrollbar Halus */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-indigo-200 selection:text-indigo-900">
+
+    <!-- =====================================================================
+         TOAST NOTIFICATION & CUSTOM CONFIRMATION MODAL (PENGGANTI ALERT/CONFIRM)
+    ====================================================================== -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirm-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 animate-pop border border-slate-100">
+            <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl mb-4">⚠️</div>
+            <h3 id="confirm-title" class="text-xl font-bold text-slate-900 mb-2">Konfirmasi Tindakan</h3>
+            <p id="confirm-message" class="text-slate-600 text-sm mb-6 leading-relaxed">Apakah Anda yakin ingin melanjutkan?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-5 py-2.5 rounded-xl font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+                <button id="confirm-ok-btn" class="px-5 py-2.5 rounded-xl font-semibold text-white bg-rose-600 hover:bg-rose-700 shadow-md shadow-rose-200 transition">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         TOP GLOBAL BAR (AUDIO TOGGLE & SYNC INDICATOR)
+    ====================================================================== -->
+    <div class="fixed bottom-4 right-4 z-50 flex items-center gap-2">
+        <button onclick="SoundFX.toggleBgm()" id="bgm-toggle-btn" title="Musik Latar" class="bg-white/95 hover:bg-indigo-50 backdrop-blur border border-slate-200 text-slate-700 px-3.5 py-2.5 rounded-full shadow-lg transition transform hover:scale-105 active:scale-95 flex items-center gap-1.5 text-xs font-bold">
+            <span id="bgm-icon" class="text-base leading-none">🎵</span>
+            <span id="bgm-label" class="hidden sm:inline">Musik</span>
+        </button>
+        <button onclick="SoundFX.toggleMute()" id="audio-toggle-btn" title="Suara Efek Game" class="bg-white/95 hover:bg-indigo-50 backdrop-blur border border-slate-200 text-slate-700 p-3 rounded-full shadow-lg transition transform hover:scale-105 active:scale-95">
+            <span id="audio-icon" class="text-lg leading-none">🔊</span>
+        </button>
+    </div>
+
+    <!-- =====================================================================
+         1. HALAMAN AWAL (LANDING PAGE - PAS LAYAR LAPTOP & HP)
+    ====================================================================== -->
+    <section id="view-landing" class="min-h-screen lg:h-screen flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden">
+        <!-- Dekorasi Latar Lembut & Aksesoris Ular Tangga -->
+        <div class="absolute -top-24 -left-24 w-80 h-80 bg-indigo-300/35 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -right-20 w-96 h-96 bg-amber-300/35 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-purple-200/25 rounded-full blur-3xl pointer-events-none"></div>
+
+        <!-- Aksen Dekoratif Nuansa Ular Tangga Mengambang -->
+        <svg class="hidden sm:block absolute top-10 left-8 lg:left-16 w-28 h-28 text-indigo-400/25 pointer-events-none -rotate-12" viewBox="0 0 120 120" fill="none">
+            <line x1="32" y1="12" x2="32" y2="108" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+            <line x1="68" y1="12" x2="68" y2="108" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+            <line x1="32" y1="28" x2="68" y2="28" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+            <line x1="32" y1="50" x2="68" y2="50" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+            <line x1="32" y1="72" x2="68" y2="72" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+            <line x1="32" y1="94" x2="68" y2="94" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+
+        <svg class="hidden sm:block absolute bottom-10 right-8 lg:right-16 w-32 h-32 text-emerald-500/25 pointer-events-none rotate-6" viewBox="0 0 140 140" fill="none">
+            <path d="M25 110 C 25 75, 95 85, 95 55 C 95 30, 45 35, 50 18" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>
+            <circle cx="50" cy="18" r="8" fill="currentColor"/>
+            <path d="M50 10 L46 3 M50 10 L54 3" stroke="#f43f5e" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+
+        <div class="max-w-4xl w-full text-center relative z-10 my-auto">
+            <!-- Judul Utama -->
+            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold text-slate-900 tracking-tight mb-8 lg:mb-10 leading-tight drop-shadow-sm">
+                Ular Tangga: <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-purple-600 to-amber-500">Hukum Proust</span>
+            </h1>
+
+            <!-- Dua Kartu / Tombol Pemilihan Peran -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 max-w-3xl mx-auto">
+                <!-- Tombol Masuk sebagai Murid -->
+                <button onclick="openStudentFlow()" class="group relative bg-white/85 backdrop-blur-md hover:bg-gradient-to-br hover:from-emerald-50/95 hover:to-teal-50/95 border-2 border-white hover:border-emerald-300 rounded-3xl p-7 sm:p-8 text-left shadow-xl shadow-slate-200/60 hover:shadow-emerald-200/60 transition-all duration-300 transform hover:-translate-y-1.5 overflow-hidden">
+                    <div class="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-emerald-100/60 group-hover:scale-125 transition-transform duration-500 pointer-events-none"></div>
+                    <div class="flex items-start justify-between mb-5 relative z-10">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white flex items-center justify-center text-3xl shadow-lg shadow-emerald-200 group-hover:scale-110 transition-transform">
+                            🎒
+                        </div>
+                        <span class="w-9 h-9 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm font-bold group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+                            →
+                        </span>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-900 mb-3 group-hover:text-emerald-700 transition-colors relative z-10">Masuk sebagai Murid</h2>
+                    <div class="inline-flex items-center gap-2 font-bold text-emerald-600 text-sm relative z-10">
+                        <span>Mulai Bermain Sekarang</span>
+                    </div>
+                </button>
+
+                <!-- Tombol Masuk sebagai Guru -->
+                <button onclick="openTeacherLoginModal()" class="group relative bg-white/85 backdrop-blur-md hover:bg-gradient-to-br hover:from-indigo-50/95 hover:to-purple-50/95 border-2 border-white hover:border-indigo-300 rounded-3xl p-7 sm:p-8 text-left shadow-xl shadow-slate-200/60 hover:shadow-indigo-200/60 transition-all duration-300 transform hover:-translate-y-1.5 overflow-hidden">
+                    <div class="absolute -right-6 -bottom-6 w-28 h-28 rounded-full bg-indigo-100/60 group-hover:scale-125 transition-transform duration-500 pointer-events-none"></div>
+                    <div class="flex items-start justify-between mb-5 relative z-10">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center text-3xl shadow-lg shadow-indigo-200 group-hover:scale-110 transition-transform">
+                            👩‍🏫
+                        </div>
+                        <span class="w-9 h-9 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm font-bold group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                            →
+                        </span>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-900 mb-3 group-hover:text-indigo-700 transition-colors relative z-10">Masuk sebagai Guru</h2>
+                    <div class="inline-flex items-center gap-2 font-bold text-indigo-600 text-sm relative z-10">
+                        <span>Buka Dashboard Guru</span>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         MODAL LOGIN GURU
+    ====================================================================== -->
+    <div id="modal-teacher-login" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 animate-pop border border-slate-100 relative">
+            <button onclick="closeTeacherLoginModal()" class="absolute top-5 right-5 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold transition">✕</button>
+            <div class="w-14 h-14 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-3xl mb-4">🔐</div>
+            <h3 class="text-2xl font-bold text-slate-900 mb-1">Verifikasi Akses Guru</h3>
+            <p class="text-slate-500 text-sm mb-6">Masukkan kata sandi untuk mengelola materi, bank soal, dan memantau papan permainan secara langsung.</p>
+            
+            <form onsubmit="handleTeacherLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Password Guru</label>
+                    <input type="password" id="teacher-password-input" required placeholder="Masukkan password..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none transition font-medium">
+                </div>
+                <div id="teacher-login-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 px-3.5 py-2.5 rounded-xl">
+                    ❌ Password salah! Silakan periksa kembali password guru Anda.
+                </div>
+                <button type="submit" class="w-full py-3.5 rounded-xl font-bold text-white bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg shadow-indigo-200 transition transform active:scale-98">
+                    Masuk ke Dashboard
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         2. DASHBOARD GURU
+    ====================================================================== -->
+    <section id="view-teacher" class="hidden min-h-screen pb-16">
+        <!-- Top Navbar Guru -->
+        <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white flex items-center justify-center text-xl shadow-md">
+                        🎲
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Dashboard Guru</h1>
+                        <p class="text-xs text-slate-500">Ular Tangga: Hukum Proust • Papan 10×10 (1–100)</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <span id="active-pill-count" class="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-full">
+                        0 Siswa
+                    </span>
+                    <button onclick="exitToLanding()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+                        ← Keluar
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4 Tab Navigasi Utama -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-3 overflow-x-auto">
+                <nav class="inline-flex bg-slate-100/90 p-1 rounded-2xl gap-1 min-w-max">
+                    <button onclick="switchTeacherTab('monitor')" id="tab-btn-monitor" class="teacher-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 bg-white text-indigo-600 shadow-sm">
+                        <span>📡</span> Live Monitoring & Papan
+                    </button>
+                    <button onclick="switchTeacherTab('materials')" id="tab-btn-materials" class="teacher-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition flex items-center gap-2">
+                        <span>📚</span> Manajemen Materi <span id="count-materials-badge" class="bg-slate-200 text-slate-700 text-[11px] px-1.5 py-0.2 rounded-full">0</span>
+                    </button>
+                    <button onclick="switchTeacherTab('questions')" id="tab-btn-questions" class="teacher-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition flex items-center gap-2">
+                        <span>❓</span> Bank Soal Kuis <span id="count-questions-badge" class="bg-slate-200 text-slate-700 text-[11px] px-1.5 py-0.2 rounded-full">0</span>
+                    </button>
+                    <button onclick="switchTeacherTab('settings')" id="tab-btn-settings" class="teacher-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition flex items-center gap-2">
+                        <span>⚙️</span> Pengaturan Game
+                    </button>
+                </nav>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
+            <!-- TAB 1: LIVE MONITORING & PAPAN PANTAU SISWA -->
+            <div id="teacher-tab-monitor" class="space-y-6">
+                <!-- Kartu Statistik Ringkas -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+                        <p class="text-xs font-semibold text-slate-500">Total Siswa Bergabung</p>
+                        <p id="stat-total-students" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+                        <p class="text-xs font-semibold text-slate-500">Sedang Bermain / Belajar</p>
+                        <p id="stat-active-students" class="text-2xl sm:text-3xl font-bold text-indigo-600 mt-1">0</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+                        <p class="text-xs font-semibold text-slate-500">Telah Selesai</p>
+                        <p id="stat-finished-students" class="text-2xl sm:text-3xl font-bold text-emerald-600 mt-1">0</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+                        <p class="text-xs font-semibold text-slate-500">Rata-Rata Nilai Kelas</p>
+                        <p id="stat-avg-score" class="text-2xl sm:text-3xl font-bold text-amber-600 mt-1">0</p>
+                    </div>
+                </div>
+
+                <!-- Grid Papan Ular Tangga Live 3D + Status & Log Aktivitas -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- Papan Visual 10x10 Live -->
+                    <div class="lg:col-span-7 bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div>
+                                <h2 class="text-base sm:text-lg font-bold text-slate-900">Papan Ular Tangga Live (1–100)</h2>
+                                <p class="text-xs text-slate-500">Posisi seluruh pion siswa terpantau real-time</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-[11px] font-bold">
+                                <span class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">🪜 Tangga (Naik)</span>
+                                <span class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200">🐍 Ular</span>
+                                <span class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">🏆 100</span>
+                            </div>
+                        </div>
+
+                        <!-- Container Papan 10x10 Tegak Simetris Guru -->
+                        <div class="board-scroll-wrapper">
+                            <div class="board-stage">
+                                <div id="teacher-board-frame" class="board-3d-frame">
+                                    <div id="teacher-board-grid" class="board-grid-10x10"></div>
+                                    <svg id="teacher-board-svg" class="absolute inset-[8px] w-[calc(100%-16px)] h-[calc(100%-16px)] pointer-events-none z-10" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
+                                    <div id="teacher-pawns-layer" class="absolute inset-[8px] w-[calc(100%-16px)] h-[calc(100%-16px)] pointer-events-none z-20"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kolom Kanan: Status Siswa Aktif & Log Aktivitas -->
+                    <div class="lg:col-span-5 space-y-6">
+                        <!-- Status Aktivitas Real-Time -->
+                        <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                    Status Aktivitas Siswa
+                                </h3>
+                            </div>
+                            <div id="teacher-live-status-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                                <div class="text-center text-slate-400 text-sm py-8">Belum ada siswa yang masuk ke sesi ini.</div>
+                            </div>
+                        </div>
+
+                        <!-- Log Aktivitas Terbaru -->
+                        <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                    <span>📜</span> Log Kejadian Real-Time
+                                </h3>
+                            </div>
+                            <div id="teacher-activity-log" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs">
+                                <div class="text-center text-slate-400 text-sm py-8">Menunggu aktivitas permainan siswa...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabel Rekap Nilai (Live Leaderboard) -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">🏆 Tabel Rekap Nilai (Live Leaderboard)</h2>
+                            <p class="text-xs text-slate-500">Diurutkan otomatis berdasarkan Total Nilai Akhir tertinggi (mendukung 50+ siswa)</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="text" id="leaderboard-search" oninput="renderTeacherDashboard()" placeholder="Cari nama / kelas..." class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm outline-none focus:border-indigo-500">
+                            <button onclick="exportLeaderboardCSV()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition flex items-center gap-1.5">
+                                <span>📥</span> Export ke CSV
+                            </button>
+                            <button onclick="confirmResetStudents()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition flex items-center gap-1.5">
+                                <span>🗑️</span> Reset Data Siswa
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[780px]">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 bg-slate-50/80">
+                                    <th class="py-3 px-3 rounded-tl-xl text-center w-14">Rank</th>
+                                    <th class="py-3 px-3">Pion</th>
+                                    <th class="py-3 px-3">Nama Lengkap</th>
+                                    <th class="py-3 px-3">Kelas</th>
+                                    <th class="py-3 px-3 text-center">Absen</th>
+                                    <th class="py-3 px-3">Status</th>
+                                    <th class="py-3 px-3 text-center">Posisi</th>
+                                    <th class="py-3 px-3 text-center text-emerald-600">Benar</th>
+                                    <th class="py-3 px-3 text-center text-rose-600">Salah</th>
+                                    <th class="py-3 px-3 rounded-tr-xl text-right text-indigo-700">Nilai Akhir</th>
+                                </tr>
+                            </thead>
+                            <tbody id="teacher-leaderboard-body" class="divide-y divide-slate-100 text-sm">
+                                <tr>
+                                    <td colspan="10" class="py-10 text-center text-slate-400">Belum ada data nilai siswa.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: MANAJEMEN MATERI PEMBELAJARAN -->
+            <div id="teacher-tab-materials" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Form Tambah / Edit Materi -->
+                <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <h2 id="material-form-title" class="text-base sm:text-lg font-bold text-slate-900">➕ Tambah Materi Baru</h2>
+                        <button type="button" onclick="confirmResetDefaultMaterials()" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-2.5 py-1 rounded-lg transition">
+                            ↺ Reset Materi Default
+                        </button>
+                    </div>
+                    <form onsubmit="saveMaterial(event)" class="space-y-4">
+                        <input type="hidden" id="material-id-input">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Judul Bab / Materi</label>
+                            <input type="text" id="material-title-input" required placeholder="Contoh: Bab 1 - Bunyi & Konsep Dasar Hukum Proust" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-sm font-medium">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Isi / Ringkasan Materi</label>
+                            <textarea id="material-content-input" rows="8" required placeholder="Tuliskan poin-poin penting materi pembelajaran Hukum Proust yang wajib dibaca siswa sebelum bermain..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-sm leading-relaxed"></textarea>
+                        </div>
+                        <div class="flex items-center gap-2 pt-1">
+                            <button type="submit" class="flex-1 py-3 rounded-xl font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-200 transition text-sm">
+                                Simpan Materi
+                            </button>
+                            <button type="button" id="material-cancel-edit-btn" onclick="resetMaterialForm()" class="hidden px-4 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition text-sm">
+                                Batal Edit
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Daftar Materi Tersimpan -->
+                <div class="lg:col-span-7 space-y-4" id="teacher-materials-list"></div>
+            </div>
+
+            <!-- TAB 3: BANK SOAL KUIS (PILIHAN GANDA A-E + PEMBAHASAN) -->
+            <div id="teacher-tab-questions" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Form Tambah / Edit Soal -->
+                <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <h2 id="question-form-title" class="text-base sm:text-lg font-bold text-slate-900">➕ Tambah Soal Pilihan Ganda</h2>
+                        <button type="button" onclick="confirmResetDefaultQuestions()" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-2.5 py-1 rounded-lg transition">
+                            ↺ Reset Soal Default
+                        </button>
+                    </div>
+                    <form onsubmit="saveQuestion(event)" class="space-y-3.5">
+                        <input type="hidden" id="question-id-input">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Pertanyaan</label>
+                            <textarea id="question-text-input" rows="3" required placeholder="Tuliskan pertanyaan kuis..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm"></textarea>
+                        </div>
+                        <div class="grid grid-cols-1 gap-2.5">
+                            <div class="flex items-center gap-2">
+                                <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs shrink-0">A</span>
+                                <input type="text" id="opt-a-input" required placeholder="Pilihan jawaban A" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-indigo-500">
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs shrink-0">B</span>
+                                <input type="text" id="opt-b-input" required placeholder="Pilihan jawaban B" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-indigo-500">
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs shrink-0">C</span>
+                                <input type="text" id="opt-c-input" required placeholder="Pilihan jawaban C" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-indigo-500">
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs shrink-0">D</span>
+                                <input type="text" id="opt-d-input" required placeholder="Pilihan jawaban D" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-indigo-500">
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-xs shrink-0">E</span>
+                                <input type="text" id="opt-e-input" required placeholder="Pilihan jawaban E" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-indigo-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Kunci Jawaban Benar</label>
+                            <select id="question-answer-input" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-sm text-indigo-700 outline-none focus:border-indigo-500">
+                                <option value="A">Opsi A</option>
+                                <option value="B">Opsi B</option>
+                                <option value="C">Opsi C</option>
+                                <option value="D">Opsi D</option>
+                                <option value="E">Opsi E</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Penjelasan / Pembahasan Jawaban</label>
+                            <textarea id="question-explanation-input" rows="3" required placeholder="Tuliskan pembahasan singkat mengapa jawaban tersebut benar (muncul saat siswa menjawab benar maupun salah)..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-sm"></textarea>
+                        </div>
+                        <div class="flex items-center gap-2 pt-1">
+                            <button type="submit" class="flex-1 py-3 rounded-xl font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-200 transition text-sm">
+                                Simpan Soal
+                            </button>
+                            <button type="button" id="question-cancel-edit-btn" onclick="resetQuestionForm()" class="hidden px-4 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition text-sm">
+                                Batal
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Daftar Soal -->
+                <div class="lg:col-span-7 space-y-4" id="teacher-questions-list"></div>
+            </div>
+
+            <!-- TAB 4: PENGATURAN GAME -->
+            <div id="teacher-tab-settings" class="hidden max-w-xl mx-auto">
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-2xl mb-4">⚙️</div>
+                    <h2 class="text-xl font-bold text-slate-900 mb-1">Pengaturan Durasi & Nyawa</h2>
+                    <p class="text-sm text-slate-500 mb-6">Atur batas waktu pengerjaan serta jumlah salah berturut-turut untuk menggugurkan 1 nyawa (❤️).</p>
+                    
+                    <form onsubmit="saveGameSettings(event)" class="space-y-5">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Batas Waktu Pengerjaan (Menit)</label>
+                            <input type="number" id="setting-duration-input" min="1" max="120" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none font-bold text-lg text-slate-900">
+                            <p class="text-xs text-slate-400 mt-1.5">Rekomendasi: 5 sampai 15 menit per sesi kuis.</p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1.5">Batas Salah Berturut-Turut untuk Menggugurkan 1 Nyawa (Total 3 Nyawa)</label>
+                            <input type="number" id="setting-wrongs-per-life-input" min="1" max="20" required class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none font-bold text-lg text-slate-900">
+                            <p class="text-xs text-slate-400 mt-1.5">Default: <strong>3</strong> (jika siswa salah 3 kali berturut-turut, 1 nyawa gugur; jika menjawab benar, hitungan salah berturut-turut kembali ke 0).</p>
+                        </div>
+                        <button type="submit" class="w-full py-3.5 rounded-xl font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-200 transition">
+                            Simpan Pengaturan
+                        </button>
+                    </form>
+
+                    <!-- Panduan & Konfigurasi Sinkronisasi Real-Time -->
+                    <div class="mt-7 pt-6 border-t border-slate-200/80 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-sm font-bold text-slate-900">📡 Ruang Kelas Real-Time Lintas HP</h3>
+                            <span id="settings-sync-status" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Mengecek...</span>
+                        </div>
+                        <div class="bg-indigo-50/80 border border-indigo-200 rounded-2xl p-4 space-y-2.5">
+                            <p class="text-xs text-indigo-950">Bagikan <strong>Kode Ruang Kelas</strong> ini ke siswa agar HP mereka terhubung langsung ke laptopmu:</p>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input type="text" id="teacher-room-code-input" class="flex-1 min-w-[120px] px-3.5 py-2 rounded-xl border border-indigo-300 bg-white font-mono font-extrabold text-base tracking-widest uppercase text-indigo-700 outline-none" placeholder="PROUST1">
+                                <button type="button" onclick="applyTeacherRoomCode()" class="px-4 py-2 rounded-xl font-bold text-xs bg-indigo-600 hover:bg-indigo-700 text-white transition">Terapkan</button>
+                                <button type="button" onclick="copyRoomShareInfo()" class="px-3.5 py-2 rounded-xl font-bold text-xs bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">Salin Info</button>
+                            </div>
+                            <div class="flex items-center justify-between pt-1 text-[11px] text-indigo-800">
+                                <span id="cloud-diag-text">Status server: Menghubungkan...</span>
+                                <button type="button" onclick="forceSyncNow()" class="font-bold underline hover:text-indigo-950">🔄 Segarkan Sekarang</button>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-500 leading-relaxed">
+                            • <strong>Otomatis Lintas HP & Laptop:</strong> Aktif langsung menggunakan database awan HTTPS publik tanpa perlu login.<br>
+                            • <strong>Opsional Firebase Pribadi:</strong> Tempel konfigurasi JSON Firebase di bawah jika ingin memakai proyek pribadi.
+                        </p>
+                        <textarea id="setting-firebase-config-input" rows="3" placeholder='Opsional: Tempel JSON firebaseConfig di sini...' class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 outline-none text-xs font-mono"></textarea>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="saveCustomCloudConfig()" class="flex-1 py-2.5 rounded-xl font-bold text-xs text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">
+                                Hubungkan Firebase Pribadi
+                            </button>
+                            <button type="button" onclick="clearCustomCloudConfig()" class="px-3.5 py-2.5 rounded-xl font-bold text-xs text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+                                Reset
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <!-- =====================================================================
+         3. ALUR MURID (MULTI-STEP: DATA DIRI -> BACA MATERI -> ARENA GAME -> HASIL)
+    ====================================================================== -->
+    <section id="view-student" class="hidden min-h-screen">
+
+        <!-- LANGKAH 1A: FORM DATA DIRI -->
+        <div id="student-step-register" class="min-h-screen flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl shadow-xl border border-slate-100 max-w-md w-full p-6 sm:p-8 animate-pop">
+                <button onclick="exitToLanding()" class="text-xs font-bold text-slate-400 hover:text-slate-700 mb-4 inline-flex items-center gap-1">
+                    ← Kembali ke Halaman Awal
+                </button>
+                <div class="flex items-center gap-2 text-xs font-bold text-emerald-600 uppercase tracking-wider mb-1">
+                    <span>Langkah 1 dari 3</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">Identitas Pemain</h2>
+                <p class="text-sm text-slate-500 mb-6">Lengkapi data dirimu untuk mendapatkan karakter pion acak dan masuk ke arena kuis.</p>
+
+                <form onsubmit="handleStudentRegister(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Kode Ruang Kelas (Dari Guru)</label>
+                        <input type="text" id="student-room-input" required placeholder="Contoh: PROUST1" class="w-full px-4 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 outline-none text-sm font-mono font-extrabold uppercase tracking-widest text-indigo-700">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Nama Lengkap</label>
+                        <input type="text" id="student-name-input" required placeholder="Contoh: Hanny Amelia" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 outline-none text-sm font-semibold">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Kelas</label>
+                            <input type="text" id="student-class-input" required placeholder="Contoh: X IPA 1" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 outline-none text-sm font-semibold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Nomor Absen</label>
+                            <input type="number" id="student-absen-input" min="1" max="100" required placeholder="Contoh: 12" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 outline-none text-sm font-semibold">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3.5 rounded-xl font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-lg shadow-emerald-200 transition transform active:scale-98 mt-2">
+                        Lanjut & Dapatkan Pion →
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- LANGKAH 1B: KARTU PERKENALAN PION KARAKTER ACAK -->
+        <div id="student-step-pawn-reveal" class="hidden min-h-screen flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-md w-full p-8 text-center animate-pop">
+                <span class="inline-block text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-600 px-3 py-1 rounded-full mb-4">
+                    Karakter Pion Terpilih!
+                </span>
+                <div id="reveal-pawn-preview" class="mx-auto flex items-center justify-center mb-5 animate-bounce-slow">
+                    <!-- Diisi pion 3D lucu saat registrasi -->
+                </div>
+                <h2 id="reveal-student-name" class="text-2xl font-bold text-slate-900 mb-1">Nama Siswa</h2>
+                <p id="reveal-student-meta" class="text-sm text-slate-500 mb-6">Kelas • No. Absen</p>
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-800 mb-6">
+                    ✨ Pionmu sudah otomatis muncul di Papan Pantau Guru! Selanjutnya, baca ringkasan materi terlebih dahulu sebelum bermain.
+                </div>
+                <button onclick="goToStudyMaterial()" class="w-full py-3.5 rounded-xl font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-200 transition">
+                    Buka Materi Pembelajaran →
+                </button>
+            </div>
+        </div>
+
+        <!-- LANGKAH 2: HALAMAN BACA MATERI -->
+        <div id="student-step-material" class="hidden max-w-4xl mx-auto px-4 py-8">
+            <div class="bg-white rounded-3xl shadow-xl border border-slate-100 p-6 sm:p-10 animate-pop">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-5 mb-6">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Langkah 2 dari 3 • Persiapan Kuis</span>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5">Ringkasan Materi Belajar</h2>
+                    </div>
+                    <div class="flex items-center gap-2.5 bg-slate-50 px-3.5 py-2 rounded-2xl border border-slate-200/70">
+                        <span id="mat-header-pawn" class="w-9 h-9 rounded-xl flex items-center justify-center text-xl shadow-sm">🦊</span>
+                        <span id="mat-student-info" class="text-xs font-bold text-slate-700">Siswa</span>
+                    </div>
+                </div>
+
+                <div id="student-materials-container" class="space-y-5 mb-8"></div>
+
+                <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <p class="text-xs sm:text-sm text-emerald-900 font-medium text-center sm:text-left">
+                        Sudah memahami seluruh materi di atas? Klik tombol di samping untuk memulai permainan Ular Tangga!
+                    </p>
+                    <button onclick="startStudentGame()" class="w-full sm:w-auto px-6 py-3.5 rounded-xl font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-lg shadow-emerald-200 transition whitespace-nowrap">
+                        Saya Sudah Membaca Materi & Siap Bermain 🚀
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- LANGKAH 3: ARENA GAME ULAR TANGGA 3D -->
+        <div id="student-step-game" class="hidden min-h-screen flex flex-col">
+            <!-- Header Info Siswa & Skor Real-Time -->
+            <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 shadow-sm shrink-0">
+                <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <!-- Identitas & Pion -->
+                    <div class="flex items-center gap-2.5 sm:gap-3">
+                        <div id="game-student-pawn" class="flex items-center justify-center shrink-0"></div>
+                        <div class="min-w-0">
+                            <h2 id="game-student-name" class="text-sm sm:text-base font-bold text-slate-900 leading-tight truncate max-w-[140px] sm:max-w-[220px]">Nama Siswa</h2>
+                            <p id="game-student-meta" class="text-[11px] text-slate-500 truncate">Kelas • Absen</p>
+                        </div>
+                    </div>
+
+                    <!-- Metrik Nyawa, Timer, Benar, Salah, Total Skor -->
+                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
+                        <div id="lives-box" class="bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-xl text-center">
+                            <span class="block text-[9px] font-bold uppercase text-rose-600">Nyawa</span>
+                            <span id="game-lives-display" class="text-sm sm:text-base leading-none tracking-tight">❤️❤️❤️</span>
+                        </div>
+                        <div id="timer-box" class="bg-slate-100 border border-slate-200 px-2.5 py-1.5 rounded-xl text-center">
+                            <span class="block text-[9px] font-bold uppercase text-slate-500">Sisa Waktu</span>
+                            <span id="game-timer-display" class="font-display font-bold text-sm sm:text-base text-slate-800">10:00</span>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl text-center">
+                            <span class="block text-[9px] font-bold uppercase text-emerald-600">Benar</span>
+                            <span id="game-correct-display" class="font-display font-bold text-sm sm:text-base text-emerald-700">0</span>
+                        </div>
+                        <div class="bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-xl text-center">
+                            <span class="block text-[9px] font-bold uppercase text-rose-600">Salah</span>
+                            <span id="game-wrong-display" class="font-display font-bold text-sm sm:text-base text-rose-700">0</span>
+                        </div>
+                        <div class="bg-gradient-to-br from-indigo-600 to-purple-600 text-white px-3 py-1.5 rounded-xl text-center shadow-md shadow-indigo-200">
+                            <span class="block text-[9px] font-bold uppercase text-indigo-100">Total Skor</span>
+                            <span id="game-score-display" class="font-display font-bold text-sm sm:text-base">0</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Layout Utama Arena (Kiri: Papan 10x10 Besar & Bisa Digeser, Kanan: Panel Kontrol Dadu & Soal) -->
+            <main class="max-w-[1440px] w-full mx-auto px-2.5 sm:px-5 py-3 sm:py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <!-- Bagian Kiri: Papan Permainan Ular Tangga 10x10 (Besar & Dapat Digeser) -->
+                <div class="lg:col-span-8 bg-white rounded-3xl p-3 sm:p-4 border border-slate-200/80 shadow-lg w-full">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2.5">
+                        <div class="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-bold">
+                            <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                📍 Kotak <span id="game-pos-badge" class="font-extrabold">1</span>/100
+                            </span>
+                            <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">
+                                📝 Sisa Soal: <span id="game-question-remaining" class="font-extrabold">0</span>
+                            </span>
+                            <button type="button" onclick="openInGameMaterialModal()" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition flex items-center gap-1 shadow-xs active:scale-95">
+                                <span>📖</span> <span>Baca Materi</span>
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold">
+                            <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">🪜 Tangga</span>
+                            <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200">🐍 Ular</span>
+                        </div>
+                    </div>
+
+                    <!-- Stage Papan 10x10 Simetris (Scrollable jika layar kecil) -->
+                    <div class="board-scroll-wrapper">
+                        <div class="board-stage">
+                            <div id="student-board-frame" class="board-3d-frame">
+                                <div id="student-board-grid" class="board-grid-10x10"></div>
+                                <svg id="student-board-svg" class="absolute inset-[10px] w-[calc(100%-20px)] h-[calc(100%-20px)] pointer-events-none z-10" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
+                                <div id="student-pawns-layer" class="absolute inset-[10px] w-[calc(100%-20px)] h-[calc(100%-20px)] pointer-events-none z-20"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px] sm:text-[11px] text-slate-500 px-1">
+                        <span>🪜 Tangga = Naik ke atas</span>
+                        <span id="lives-rule-hint">❤️ Salah 3x berturut-turut = -1 nyawa</span>
+                        <span>🐍 Ular = Turun ke ekor</span>
+                    </div>
+                </div>
+
+                <!-- Bagian Kanan: Panel Kontrol Giliran, Dadu Kubus 3D & Riwayat -->
+                <div class="lg:col-span-4 space-y-3 w-full pb-6 lg:sticky lg:top-20">
+                    <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-lg text-center">
+                        <span id="turn-status-pill" class="inline-block text-xs font-bold uppercase tracking-wider px-3.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 mb-3">
+                            Giliranmu: Ambil Soal Dulu!
+                        </span>
+
+                        <!-- Dadu Kubus 3D Interaktif -->
+                        <div class="py-3 mb-3 bg-gradient-to-b from-slate-50 to-indigo-50/40 rounded-2xl border border-slate-200/70">
+                            <div class="cube-scene mb-2">
+                                <div id="dice-cube-3d" class="cube-3d">
+                                    <!-- Sisi 1 -->
+                                    <div class="cube-face face-1">
+                                        <span></span><span></span><span></span>
+                                        <span></span><span class="pip red"></span><span></span>
+                                        <span></span><span></span><span></span>
+                                    </div>
+                                    <!-- Sisi 2 -->
+                                    <div class="cube-face face-2">
+                                        <span class="pip"></span><span></span><span></span>
+                                        <span></span><span></span><span></span>
+                                        <span></span><span></span><span class="pip"></span>
+                                    </div>
+                                    <!-- Sisi 3 -->
+                                    <div class="cube-face face-3">
+                                        <span class="pip"></span><span></span><span></span>
+                                        <span></span><span class="pip"></span><span></span>
+                                        <span></span><span></span><span class="pip"></span>
+                                    </div>
+                                    <!-- Sisi 4 -->
+                                    <div class="cube-face face-4">
+                                        <span class="pip"></span><span></span><span class="pip"></span>
+                                        <span></span><span></span><span></span>
+                                        <span class="pip"></span><span></span><span class="pip"></span>
+                                    </div>
+                                    <!-- Sisi 5 -->
+                                    <div class="cube-face face-5">
+                                        <span class="pip"></span><span></span><span class="pip"></span>
+                                        <span></span><span class="pip red"></span><span></span>
+                                        <span class="pip"></span><span></span><span class="pip"></span>
+                                    </div>
+                                    <!-- Sisi 6 -->
+                                    <div class="cube-face face-6">
+                                        <span class="pip"></span><span></span><span class="pip"></span>
+                                        <span class="pip"></span><span></span><span class="pip"></span>
+                                        <span class="pip"></span><span></span><span class="pip"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <p id="dice-result-badge" class="text-xs font-extrabold text-indigo-700">🎲 Siap Dikocok</p>
+                            <p id="dice-helper-text" class="text-[11px] text-slate-500 mt-0.5 px-4">Jawab soal dengan benar untuk membuka kunci dadu</p>
+                        </div>
+
+                        <!-- Dua Tombol Aksi Utama -->
+                        <div class="space-y-2.5">
+                            <button id="btn-take-question" onclick="openQuizModal()" class="w-full py-3.5 px-5 rounded-2xl font-bold text-white bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg shadow-indigo-200 transition transform active:scale-98 flex items-center justify-center gap-2.5 text-sm sm:text-base">
+                                <span class="text-xl">❓</span>
+                                <span>Ambil Soal Kuis</span>
+                            </button>
+
+                            <button id="btn-roll-dice" onclick="rollDiceAndMove()" disabled class="w-full py-3.5 px-5 rounded-2xl font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 disabled:from-slate-300 disabled:to-slate-300 disabled:text-slate-500 disabled:shadow-none shadow-lg shadow-emerald-200 transition transform active:scale-98 flex items-center justify-center gap-2.5 text-sm sm:text-base cursor-not-allowed">
+                                <span class="text-xl">🎲</span>
+                                <span>Kocok Dadu 3D</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Riwayat Langkah Pribadi -->
+                    <div class="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-sm">
+                        <h3 class="text-xs sm:text-sm font-bold text-slate-900 mb-2 flex items-center gap-2">
+                            <span>⚡</span> Catatan Langkah & Jawabanmu
+                        </h3>
+                        <div id="student-personal-feed" class="space-y-1.5 max-h-40 overflow-y-auto pr-1 text-xs text-slate-600">
+                            <div class="bg-slate-50 p-2 rounded-xl border border-slate-100">
+                                Selamat datang di arena! Klik <strong>Ambil Soal Kuis</strong> untuk mulai melangkah.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- LANGKAH 4: RINGKASAN HASIL AKHIR (GAME OVER) -->
+        <div id="student-step-summary" class="hidden min-h-screen flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-lg w-full p-6 sm:p-10 text-center animate-pop">
+                <div class="w-20 h-20 rounded-3xl bg-amber-100 text-amber-500 flex items-center justify-center text-5xl mx-auto mb-4 shadow-inner">
+                    🏆
+                </div>
+                <span id="summary-reason-badge" class="inline-block text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 px-3.5 py-1 rounded-full mb-2">
+                    Permainan Selesai!
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mb-1">Hasil Akhir Kuis</h2>
+                <p id="summary-student-identity" class="text-sm text-slate-500 mb-6">Nama Siswa • Kelas</p>
+
+                <!-- Kartu Skor Besar -->
+                <div class="bg-gradient-to-br from-indigo-600 to-purple-700 text-white rounded-3xl p-6 mb-6 shadow-xl shadow-indigo-200">
+                    <span class="text-xs font-bold uppercase tracking-widest text-indigo-200">Total Nilai Akhir</span>
+                    <div id="summary-total-score" class="font-display text-5xl sm:text-6xl font-bold my-1">0</div>
+                    <span class="text-xs text-indigo-100">Nilai otomatis tercatat di Leaderboard Guru</span>
+                </div>
+
+                <!-- Rincian 3 Metrik -->
+                <div class="grid grid-cols-3 gap-3 mb-7">
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5">
+                        <span class="block text-[11px] font-bold text-slate-400 uppercase">Posisi Akhir</span>
+                        <span id="summary-final-pos" class="font-display text-xl font-bold text-slate-800">Kotak 1</span>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-200/80 rounded-2xl p-3.5">
+                        <span class="block text-[11px] font-bold text-emerald-600 uppercase">Benar</span>
+                        <span id="summary-correct-count" class="font-display text-xl font-bold text-emerald-700">0</span>
+                    </div>
+                    <div class="bg-rose-50 border border-rose-200/80 rounded-2xl p-3.5">
+                        <span class="block text-[11px] font-bold text-rose-600 uppercase">Salah</span>
+                        <span id="summary-wrong-count" class="font-display text-xl font-bold text-rose-700">0</span>
+                    </div>
+                </div>
+
+                <button onclick="finishAndReturnHome()" class="w-full py-3.5 rounded-xl font-bold text-white bg-slate-900 hover:bg-slate-800 transition shadow-lg">
+                    Selesai & Kembali ke Halaman Awal
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- =====================================================================
+         MODAL PERTANYAAN KUIS MURID (DENGAN PEMBAHASAN TETAP BENAR/SALAH)
+    ====================================================================== -->
+    <div id="modal-student-quiz" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full p-6 sm:p-8 animate-pop border border-slate-100 my-auto">
+            <div class="flex items-center justify-between gap-2 mb-4">
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full">
+                    <span>🧠</span> Tantangan Kuis Edukasi
+                </span>
+                <span id="quiz-modal-number" class="text-xs font-bold text-slate-400">Soal tersisa</span>
+            </div>
+
+            <h3 id="quiz-modal-question" class="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed mb-5">
+                Pertanyaan kuis muncul di sini...
+            </h3>
+
+            <!-- Daftar Pilihan A - E -->
+            <div id="quiz-modal-options" class="space-y-2.5 mb-5"></div>
+
+            <!-- Feedback Hasil & Penjelasan Tetap (Muncul setelah memilih jawaban) -->
+            <div id="quiz-modal-feedback" class="hidden rounded-2xl p-4 sm:p-5 mb-5 text-sm leading-relaxed"></div>
+
+            <div class="flex justify-end">
+                <button id="quiz-modal-close-btn" onclick="closeQuizModal()" class="hidden w-full sm:w-auto px-6 py-3.5 rounded-xl font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-lg">
+                    Lanjutkan →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL BACA MATERI SAAT BERMAIN (IN-GAME MATERIAL VIEWER)
+    ====================================================================== -->
+    <div id="modal-ingame-material" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full p-5 sm:p-8 animate-pop border border-slate-100 my-auto max-h-[88vh] flex flex-col">
+            <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-4 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center text-xl">📖</div>
+                    <div>
+                        <h3 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Materi Hukum Proust</h3>
+                        <p class="text-xs text-slate-500">Pelajari kembali konsep & rumus perbandingan tetap</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeInGameMaterialModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold transition">✕</button>
+            </div>
+
+            <div id="ingame-materials-list" class="space-y-4 overflow-y-auto pr-1 flex-1"></div>
+
+            <div class="pt-4 mt-4 border-t border-slate-100 flex justify-end shrink-0">
+                <button type="button" onclick="closeInGameMaterialModal()" class="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-md transition">
+                    Tutup & Lanjut Bermain →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         JAVASCRIPT ENGINE: STATE, CLOUD REAL-TIME SYNC, SOUND FX & GAMEPLAY
+    ====================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        /* =====================================================================
+           1. KONFIGURASI PAPAN & KONSTANTA GAME
+        ====================================================================== */
+        const BOARD_ROWS = 10;
+        const BOARD_COLS = 10;
+        const TOTAL_CELLS = 100;
+
+        const LADDERS = {
+            4: 25, 13: 46, 33: 68, 42: 79, 50: 69, 62: 81, 74: 92
+        };
+        const SNAKES = {
+            27: 5, 40: 3, 43: 18, 54: 31, 66: 45, 76: 58, 89: 53, 99: 41
+        };
+
+        const PAWN_EMOJIS = ['🦊', '🐼', '🦁', '🐸', '🐯', '🐨', '🐰', '🦄', '🐧', '🦉', '🐙', '🐳'];
+        const PAWN_COLORS = [
+            { bg: 'linear-gradient(145deg, #f43f5e, #be123c)', base: '#881337' },
+            { bg: 'linear-gradient(145deg, #3b82f6, #1d4ed8)', base: '#1e3a8a' },
+            { bg: 'linear-gradient(145deg, #10b981, #047857)', base: '#064e3b' },
+            { bg: 'linear-gradient(145deg, #f59e0b, #b45309)', base: '#78350f' },
+            { bg: 'linear-gradient(145deg, #8b5cf6, #6d28d9)', base: '#4c1d95' },
+            { bg: 'linear-gradient(145deg, #06b6d4, #0e7490)', base: '#164e63' },
+            { bg: 'linear-gradient(145deg, #ec4899, #be185d)', base: '#831843' },
+            { bg: 'linear-gradient(145deg, #84cc16, #4d7c0f)', base: '#365314' }
+        ];
+
+        function createCute3DPawnHTML(emoji, colorObj, size = 'board', isHighlighted = false) {
+            const c = (colorObj && typeof colorObj === 'object') ? colorObj : PAWN_COLORS[0];
+            const dims = {
+                compact: { head: 'w-4 h-4 text-[9px]', collar: 'w-3 h-0.5', body: 'w-3.5 h-2', base: 'w-4 h-1' },
+                board:   { head: 'w-5 h-5 sm:w-6 sm:h-6 text-[11px] sm:text-xs', collar: 'w-4 h-1', body: 'w-4.5 h-2.5 sm:w-5 sm:h-3', base: 'w-5.5 h-1.5 sm:w-6 sm:h-1.5' },
+                header:  { head: 'w-6 h-6 text-xs', collar: 'w-4.5 h-1', body: 'w-5 h-3', base: 'w-6 h-1.5' },
+                large:   { head: 'w-14 h-14 text-3xl', collar: 'w-10 h-2', body: 'w-12 h-7', base: 'w-14 h-3' }
+            }[size] || { head: 'w-5 h-5 text-xs', collar: 'w-4 h-1', body: 'w-4.5 h-2.5', base: 'w-5.5 h-1.5' };
+
+            const ringClass = isHighlighted ? 'ring-2 ring-amber-400 ring-offset-1' : '';
+            return `
+                <div class="pawn-figure-3d select-none">
+                    <div style="background:${c.bg};" class="pawn-head-3d ${dims.head} ${ringClass} rounded-full flex items-center justify-center border border-white/70">
+                        <span>${emoji || '🦊'}</span>
+                    </div>
+                    <div class="pawn-collar-3d ${dims.collar}"></div>
+                    <div style="background:${c.bg};" class="pawn-body-3d ${dims.body}"></div>
+                    <div style="background:${c.base};" class="pawn-base-3d ${dims.base}"></div>
+                </div>
+            `;
+        }
+
+        /* =====================================================================
+           2. WEB AUDIO API SOUND & BGM SYNTHESIZER (TANPA FILE EKSTERNAL)
+        ====================================================================== */
+        const SoundFX = {
+            ctx: null,
+            muted: false,
+            bgmMuted: false,
+            bgmTimer: null,
+            bgmStep: 0,
+            bgmStarted: false,
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) this.ctx = new AudioContext();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+                if (!this.bgmStarted && !this.bgmMuted) {
+                    this.startBgm();
+                }
+            },
+            startBgm() {
+                if (this.bgmTimer) return;
+                this.bgmStarted = true;
+                const melody = [
+                    { f: 523.25, b: 261.63 },
+                    { f: 659.25, b: 0 },
+                    { f: 783.99, b: 329.63 },
+                    { f: 659.25, b: 0 },
+                    { f: 880.00, b: 349.23 },
+                    { f: 783.99, b: 0 },
+                    { f: 659.25, b: 392.00 },
+                    { f: 587.33, b: 0 },
+                    { f: 523.25, b: 261.63 },
+                    { f: 587.33, b: 0 },
+                    { f: 659.25, b: 329.63 },
+                    { f: 783.99, b: 0 },
+                    { f: 659.25, b: 293.66 },
+                    { f: 587.33, b: 0 },
+                    { f: 523.25, b: 392.00 },
+                    { f: 0,      b: 0 }
+                ];
+
+                const playBeat = () => {
+                    if (this.bgmMuted) return;
+                    if (!this.ctx) {
+                        const AudioContext = window.AudioContext || window.webkitAudioContext;
+                        if (AudioContext) this.ctx = new AudioContext();
+                    }
+                    if (!this.ctx || this.ctx.state !== 'running') return;
+
+                    const note = melody[this.bgmStep % melody.length];
+                    const now = this.ctx.currentTime;
+
+                    if (note.f > 0) {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(note.f, now);
+                        gain.gain.setValueAtTime(0.0001, now);
+                        gain.gain.linearRampToValueAtTime(0.042, now + 0.03);
+                        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.42);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.45);
+                    }
+
+                    if (note.b > 0) {
+                        const bassOsc = this.ctx.createOscillator();
+                        const bassGain = this.ctx.createGain();
+                        bassOsc.type = 'triangle';
+                        bassOsc.frequency.setValueAtTime(note.b, now);
+                        bassGain.gain.setValueAtTime(0.0001, now);
+                        bassGain.gain.linearRampToValueAtTime(0.032, now + 0.04);
+                        bassGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.65);
+                        bassOsc.connect(bassGain);
+                        bassGain.connect(this.ctx.destination);
+                        bassOsc.start(now);
+                        bassOsc.stop(now + 0.68);
+                    }
+
+                    this.bgmStep++;
+                };
+
+                this.bgmTimer = setInterval(playBeat, 380);
+            },
+            toggleBgm() {
+                this.bgmMuted = !this.bgmMuted;
+                const icon = document.getElementById('bgm-icon');
+                const label = document.getElementById('bgm-label');
+                if (this.bgmMuted) {
+                    icon.textContent = '🔇';
+                    if (label) label.textContent = 'Musik Off';
+                } else {
+                    icon.textContent = '🎵';
+                    if (label) label.textContent = 'Musik';
+                    this.init();
+                }
+            },
+            toggleMute() {
+                this.muted = !this.muted;
+                document.getElementById('audio-icon').textContent = this.muted ? '🔕' : '🔊';
+                if (!this.muted) this.click();
+            },
+            playTone(freq, type, duration, delay = 0, volume = 0.15) {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime + delay;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(volume, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            },
+            click() { this.playTone(620, 'sine', 0.08, 0, 0.1); },
+            step() { this.playTone(440, 'triangle', 0.09, 0, 0.12); },
+            dice() {
+                for (let i = 0; i < 5; i++) {
+                    this.playTone(300 + i * 70, 'square', 0.06, i * 0.06, 0.08);
+                }
+            },
+            correct() {
+                this.playTone(523.25, 'sine', 0.15, 0, 0.18);
+                this.playTone(659.25, 'sine', 0.15, 0.1, 0.18);
+                this.playTone(783.99, 'sine', 0.3, 0.2, 0.2);
+            },
+            wrong() {
+                this.playTone(260, 'sawtooth', 0.22, 0, 0.14);
+                this.playTone(195, 'sawtooth', 0.35, 0.18, 0.14);
+            },
+            ladder() {
+                const notes = [440, 554, 659, 880, 1046];
+                notes.forEach((n, idx) => this.playTone(n, 'triangle', 0.16, idx * 0.08, 0.16));
+            },
+            snake() {
+                const notes = [600, 480, 360, 240, 160];
+                notes.forEach((n, idx) => this.playTone(n, 'sawtooth', 0.16, idx * 0.08, 0.12));
+            },
+            win() {
+                const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+                notes.forEach((n, idx) => this.playTone(n, 'triangle', 0.22, idx * 0.11, 0.2));
+            }
+        };
+
+        /* =====================================================================
+           3. HYBRID REAL-TIME SYNC ENGINE (CLOUD LINTAS DEVICE + MULTI-TAB)
+        ====================================================================== */
+        const STORAGE_KEYS = {
+            MATERIALS: 'ut_proust_materials_v1',
+            QUESTIONS: 'ut_proust_questions_v1',
+            SETTINGS: 'ut_proust_settings_v1',
+            STUDENTS: 'ut_proust_students_v1',
+            LOGS: 'ut_proust_logs_v1',
+            CUSTOM_FB: 'ut_proust_custom_fb_v1',
+            ROOM_CODE: 'ut_proust_room_code_v1'
+        };
+
+        function sanitizeRoomCode(raw) {
+            return (raw || 'PROUST1').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 14) || 'PROUST1';
+        }
+
+        function getInitialRoomCode() {
+            const urlParam = new URLSearchParams(window.location.search).get('room');
+            if (urlParam) {
+                const clean = sanitizeRoomCode(urlParam);
+                try { localStorage.setItem(STORAGE_KEYS.ROOM_CODE, clean); } catch (e) {}
+                return clean;
+            }
+            try {
+                const saved = localStorage.getItem(STORAGE_KEYS.ROOM_CODE);
+                if (saved) return sanitizeRoomCode(saved);
+            } catch (e) {}
+            return 'PROUST1';
+        }
+
+        let currentRoomCode = getInitialRoomCode();
+        let remoteRelayTimer = null;
+        let isRemoteSyncBusy = false;
+        let cloudConnectedOk = false;
+        const bcChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('ut_proust_bc_v2') : null;
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'ular-tangga-proust-pub';
+        function resolveFirebaseConfig() {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                try { return JSON.parse(__firebase_config); } catch (e) {}
+            }
+            try {
+                const saved = localStorage.getItem(STORAGE_KEYS.CUSTOM_FB);
+                if (saved) return JSON.parse(saved);
+            } catch (e) {}
+            return null;
+        }
+        const firebaseConfig = resolveFirebaseConfig();
+
+        let db = null;
+        let auth = null;
+        let cloudUser = null;
+        let syncModeLabel = 'Menghubungkan Cloud...';
+        // Data Bawaan Awal Khusus Materi Hukum Proust (Dapat diedit oleh Guru)
+        const DEFAULT_MATERIALS = [
+            {
+                id: 'mat-proust-1',
+                title: 'Bab 1: Konsep Dasar Hukum Perbandingan Tetap (Hukum Proust)',
+                content: `Hukum Perbandingan Tetap dikemukakan oleh ilmuwan kimia asal Prancis, Joseph Louis Proust, pada tahun 1799 setelah melakukan serangkaian eksperimen terhadap senyawa tembaga(II) karbonat.\n\n1. Bunyi Hukum Proust:\n"Perbandingan massa unsur-unsur penyusun suatu senyawa adalah selalu tetap dan tertentu (tidak bergantung pada asal-usul maupun cara pembuatan senyawa tersebut)."\n\n2. Makna Penting Hukum Proust:\n• Air (H₂O) murni—baik berasal dari air hujan, air sungai yang disuling, maupun hasil reaksi pembakaran gas hidrogen dan oksigen—selalu memiliki perbandingan massa Hidrogen : Oksigen = 1 : 8.\n• Karbon dioksida (CO₂) selalu memiliki perbandingan massa Karbon (C) : Oksigen (O) = 3 : 8.\n• Besi(II) sulfida (FeS) selalu memiliki perbandingan massa Besi (Fe) : Belerang (S) = 7 : 4.\n• Magnesium oksida (MgO) selalu memiliki perbandingan massa Magnesium (Mg) : Oksigen (O) = 3 : 2.`
+            },
+            {
+                id: 'mat-proust-2',
+                title: 'Bab 2: Penerapan Perhitungan & Pereaksi Sisa pada Hukum Proust',
+                content: `Dalam reaksi pembentukan senyawa berdasarkan Hukum Proust, jika salah satu unsur direaksikan secara berlebih, maka hanya sebagian yang bereaksi sesuai perbandingan tetapnya, sedangkan sisanya tidak ikut bereaksi.\n\n1. Contoh Perhitungan Air (H₂O) dengan perbandingan H : O = 1 : 8:\n• Jika 2 gram gas hidrogen direaksikan dengan 16 gram gas oksigen, keduanya tepat habis bereaksi (2 : 16 = 1 : 8) menghasilkan 18 gram air (H₂O).\n• Jika 3 gram gas hidrogen direaksikan dengan 16 gram gas oksigen, maka hanya 2 gram hidrogen yang bereaksi dengan 16 gram oksigen membentuk 18 gram air, sedangkan 1 gram hidrogen tersisa.\n\n2. Rumus Praktis Menentukan Massa Unsur dalam Senyawa:\n• Massa Unsur A = (Perbandingan A / Total Perbandingan) × Massa Senyawa\n• Contoh: Dalam 44 gram CO₂ (perbandingan C : O = 3 : 8, total = 11):\n  - Massa Karbon (C) = (3 / 11) × 44 gram = 12 gram\n  - Massa Oksigen (O) = (8 / 11) × 44 gram = 32 gram`
+            }
+        ];
+
+        // 8 Soal Bawaan Khusus Hukum Proust Lengkap dengan Pembahasan Tetap (Dapat diedit Guru)
+        const DEFAULT_QUESTIONS = [
+            {
+                id: 'q-proust-1',
+                question: 'Ilmuwan asal Prancis yang mengemukakan Hukum Perbandingan Tetap pada tahun 1799 adalah...',
+                options: {
+                    A: 'Antoine Laurent Lavoisier',
+                    B: 'Joseph Louis Proust',
+                    C: 'John Dalton',
+                    D: 'Amedeo Avogadro',
+                    E: 'Joseph Louis Gay-Lussac'
+                },
+                answer: 'B',
+                explanation: 'Joseph Louis Proust (1799) merumuskan Hukum Perbandingan Tetap setelah meneliti komposisi massa unsur dalam senyawa tembaga(II) karbonat.'
+            },
+            {
+                id: 'q-proust-2',
+                question: 'Pernyataan yang paling tepat mengenai bunyi Hukum Perbandingan Tetap (Hukum Proust) adalah...',
+                options: {
+                    A: 'Massa zat sebelum dan sesudah reaksi kimia adalah selalu sama',
+                    B: 'Perbandingan volume gas-gas yang bereaksi merupakan bilangan bulat sederhana',
+                    C: 'Perbandingan massa unsur-unsur dalam suatu senyawa adalah selalu tetap',
+                    D: 'Pada suhu dan tekanan sama, volume gas sama mengandung jumlah molekul sama',
+                    E: 'Dua unsur yang membentuk lebih dari satu senyawa memiliki kelipatan sederhana'
+                },
+                answer: 'C',
+                explanation: 'Hukum Proust menyatakan bahwa perbandingan massa unsur-unsur penyusun suatu senyawa selalu tetap, di mana pun dan bagaimana pun senyawa itu dibuat.'
+            },
+            {
+                id: 'q-proust-3',
+                question: 'Perbandingan massa unsur hidrogen dan oksigen dalam senyawa air (H₂O) adalah 1 : 8. Jika 4 gram gas hidrogen direaksikan dengan 32 gram gas oksigen, maka massa air yang terbentuk adalah...',
+                options: {
+                    A: '28 gram',
+                    B: '32 gram',
+                    C: '36 gram',
+                    D: '40 gram',
+                    E: '64 gram'
+                },
+                answer: 'C',
+                explanation: 'Perbandingan 4 gram H : 32 gram O = 1 : 8 (tepat habis bereaksi tanpa sisa). Maka massa air yang terbentuk = 4 gram + 32 gram = 36 gram.'
+            },
+            {
+                id: 'q-proust-4',
+                question: 'Diketahui perbandingan massa hidrogen dan oksigen dalam air (H₂O) adalah 1 : 8. Apabila 5 gram hidrogen direaksikan dengan 32 gram oksigen, zat yang tersisa setelah reaksi selesai adalah...',
+                options: {
+                    A: '1 gram hidrogen',
+                    B: '2 gram hidrogen',
+                    C: '4 gram oksigen',
+                    D: '8 gram oksigen',
+                    E: 'Tidak ada zat yang tersisa'
+                },
+                answer: 'A',
+                explanation: 'Untuk 32 gram oksigen hanya dibutuhkan (1/8) × 32 = 4 gram hidrogen. Karena tersedia 5 gram hidrogen, maka hidrogen tersisa 5 - 4 = 1 gram.'
+            },
+            {
+                id: 'q-proust-5',
+                question: 'Perbandingan massa karbon dan oksigen dalam senyawa karbon dioksida (CO₂) adalah 3 : 8. Jika terdapat 66 gram gas CO₂ murni, berapakah massa unsur karbon di dalamnya?',
+                options: {
+                    A: '9 gram',
+                    B: '12 gram',
+                    C: '18 gram',
+                    D: '24 gram',
+                    E: '48 gram'
+                },
+                answer: 'C',
+                explanation: 'Total perbandingan C : O = 3 + 8 = 11. Massa karbon = (3 / 11) × 66 gram = 18 gram (sedangkan oksigennya 48 gram).'
+            },
+            {
+                id: 'q-proust-6',
+                question: 'Dalam senyawa besi(II) sulfida (FeS), perbandingan massa besi (Fe) dan belerang (S) adalah 7 : 4. Untuk membentuk 44 gram FeS tanpa sisa, diperlukan massa besi dan belerang berturut-turut sebanyak...',
+                options: {
+                    A: '14 gram dan 8 gram',
+                    B: '21 gram dan 12 gram',
+                    C: '28 gram dan 16 gram',
+                    D: '32 gram dan 12 gram',
+                    E: '35 gram dan 20 gram'
+                },
+                answer: 'C',
+                explanation: 'Total perbandingan = 7 + 4 = 11. Massa Fe = (7/11) × 44 = 28 gram, dan massa S = (4/11) × 44 = 16 gram.'
+            },
+            {
+                id: 'q-proust-7',
+                question: 'Sebanyak 14 gram serbuk besi (Fe) direaksikan dengan 10 gram serbuk belerang (S) membentuk senyawa FeS (perbandingan Fe : S = 7 : 4). Massa senyawa FeS yang dihasilkan adalah...',
+                options: {
+                    A: '18 gram',
+                    B: '20 gram',
+                    C: '22 gram',
+                    D: '24 gram',
+                    E: '28 gram'
+                },
+                answer: 'C',
+                explanation: '14 gram Fe tepat bereaksi dengan (4/7) × 14 = 8 gram S (belerang sisa 2 gram). Maka massa FeS yang terbentuk = 14 + 8 = 22 gram.'
+            },
+            {
+                id: 'q-proust-8',
+                question: 'Perbandingan massa magnesium dan oksigen dalam senyawa magnesium oksida (MgO) adalah 3 : 2. Jika 12 gram pita magnesium dibakar dengan 10 gram gas oksigen, berapa gram gas oksigen yang tidak bereaksi?',
+                options: {
+                    A: '1 gram',
+                    B: '2 gram',
+                    C: '3 gram',
+                    D: '4 gram',
+                    E: '6 gram'
+                },
+                answer: 'B',
+                explanation: '12 gram Mg memerlukan (2/3) × 12 = 8 gram oksigen. Karena tersedia 10 gram oksigen, maka sisa oksigen = 10 - 8 = 2 gram.'
+            }
+        ];
+
+        function loadLocalJSON(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        function persistLocalJSON(key, val) {
+            try {
+                localStorage.setItem(key, JSON.stringify(val));
+            } catch (e) {}
+        }
+
+        const cloudStore = {
+            materials: loadLocalJSON(STORAGE_KEYS.MATERIALS, [...DEFAULT_MATERIALS]),
+            questions: loadLocalJSON(STORAGE_KEYS.QUESTIONS, [...DEFAULT_QUESTIONS]),
+            settings: loadLocalJSON(STORAGE_KEYS.SETTINGS, { durationMinutes: 10, wrongsPerLife: 3 }),
+            students: loadLocalJSON(STORAGE_KEYS.STUDENTS, []),
+            logs: loadLocalJSON(STORAGE_KEYS.LOGS, [])
+        };
+
+        function getMaterials() { return cloudStore.materials; }
+        function getQuestions() { return cloudStore.questions; }
+        function getSettings() { return cloudStore.settings; }
+        function getAllStudents() { return cloudStore.students; }
+        function getLogs() { return cloudStore.logs; }
+
+        function updateSyncStatusBadge(text, isCloud = false) {
+            syncModeLabel = text;
+            const badge = document.getElementById('sync-badge');
+            if (badge) {
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full ${isCloud ? 'bg-emerald-500' : 'bg-amber-500'} animate-ping"></span><span>${escapeHTML(text)}</span>`;
+            }
+            const settingsStatus = document.getElementById('settings-sync-status');
+            if (settingsStatus) {
+                settingsStatus.textContent = text;
+                settingsStatus.className = isCloud
+                    ? 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+            }
+            const diagEl = document.getElementById('cloud-diag-text');
+            if (diagEl) {
+                diagEl.textContent = isCloud
+                    ? `Server Cloud Terhubung • Ruang: ${currentRoomCode}`
+                    : `Mode Lokal/Menghubungkan • Ruang: ${currentRoomCode}`;
+            }
+        }
+
+        if (bcChannel) {
+            bcChannel.onmessage = (ev) => {
+                const msg = ev.data;
+                if (!msg || msg.room !== currentRoomCode) return;
+                applyIncomingSyncMessage(msg);
+            };
+        }
+
+        function applyIncomingSyncMessage(msg) {
+            let changed = false;
+            if (msg.type === 'STUDENT_UPDATE' && msg.payload && msg.payload.id) {
+                const incoming = msg.payload;
+                const idx = cloudStore.students.findIndex(s => s.id === incoming.id);
+                if (idx === -1) {
+                    cloudStore.students.push(incoming);
+                    changed = true;
+                } else if ((incoming.updatedAt || 0) >= (cloudStore.students[idx].updatedAt || 0)) {
+                    cloudStore.students[idx] = incoming;
+                    changed = true;
+                }
+            } else if (msg.type === 'LOG_ADD' && msg.payload && msg.payload.id) {
+                if (!cloudStore.logs.some(l => l.id === msg.payload.id)) {
+                    cloudStore.logs.unshift(msg.payload);
+                    cloudStore.logs.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                    if (cloudStore.logs.length > 80) cloudStore.logs.length = 80;
+                    changed = true;
+                }
+            } else if (msg.type === 'RESET_ALL') {
+                cloudStore.students = [];
+                cloudStore.logs = [];
+                changed = true;
+            } else if (msg.type === 'CONFIG_UPDATE' && msg.payload) {
+                if (Array.isArray(msg.payload.materials)) {
+                    cloudStore.materials = msg.payload.materials;
+                    persistLocalJSON(STORAGE_KEYS.MATERIALS, cloudStore.materials);
+                }
+                if (Array.isArray(msg.payload.questions)) {
+                    cloudStore.questions = msg.payload.questions;
+                    persistLocalJSON(STORAGE_KEYS.QUESTIONS, cloudStore.questions);
+                }
+                if (msg.payload.settings) {
+                    cloudStore.settings = msg.payload.settings;
+                    persistLocalJSON(STORAGE_KEYS.SETTINGS, cloudStore.settings);
+                }
+                changed = true;
+            }
+
+            if (changed) {
+                persistLocalJSON(STORAGE_KEYS.STUDENTS, cloudStore.students);
+                persistLocalJSON(STORAGE_KEYS.LOGS, cloudStore.logs);
+                handleRealtimeSync();
+            }
+        }
+
+        window.addEventListener('storage', (ev) => {
+            if (!ev.key) return;
+            if (ev.key === STORAGE_KEYS.STUDENTS) {
+                cloudStore.students = loadLocalJSON(STORAGE_KEYS.STUDENTS, []);
+                handleRealtimeSync();
+            } else if (ev.key === STORAGE_KEYS.LOGS) {
+                cloudStore.logs = loadLocalJSON(STORAGE_KEYS.LOGS, []);
+                handleRealtimeSync();
+            } else if (ev.key === STORAGE_KEYS.MATERIALS) {
+                cloudStore.materials = loadLocalJSON(STORAGE_KEYS.MATERIALS, [...DEFAULT_MATERIALS]);
+                if (currentRole === 'teacher') renderTeacherMaterials();
+            } else if (ev.key === STORAGE_KEYS.QUESTIONS) {
+                cloudStore.questions = loadLocalJSON(STORAGE_KEYS.QUESTIONS, [...DEFAULT_QUESTIONS]);
+                if (currentRole === 'teacher') renderTeacherQuestions();
+            } else if (ev.key === STORAGE_KEYS.SETTINGS) {
+                cloudStore.settings = loadLocalJSON(STORAGE_KEYS.SETTINGS, { durationMinutes: 10, wrongsPerLife: 3 });
+            }
+        });
+
+        async function initCloudSync() {
+            updateSyncStatusBadge(`Menghubungkan Ruang ${currentRoomCode}...`, false);
+            startCrossDeviceRelay();
+            if (!firebaseConfig) return;
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                cloudUser = auth.currentUser;
+                if (!cloudUser) return;
+                updateSyncStatusBadge('Firebase Cloud Lintas HP Aktif', true);
+
+                onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'proust_students'), (snap) => {
+                    const arr = [];
+                    snap.forEach(d => arr.push(d.data()));
+                    cloudStore.students = arr;
+                    persistLocalJSON(STORAGE_KEYS.STUDENTS, arr);
+                    handleRealtimeSync();
+                });
+
+                onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'proust_logs'), (snap) => {
+                    const arr = [];
+                    snap.forEach(d => arr.push(d.data()));
+                    arr.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                    cloudStore.logs = arr.slice(0, 80);
+                    persistLocalJSON(STORAGE_KEYS.LOGS, cloudStore.logs);
+                    handleRealtimeSync();
+                });
+            } catch (e) {
+                console.warn('Menggunakan Cloud KV Lintas Perangkat:', e);
+            }
+        }
+
+        // Database Cloud KV Lintas Perangkat (HTTPS JSON REST - Kompatibel Google Sites, HP & Laptop)
+        const KV_BASE = 'https://kvdb.io/A9x7P3mQ2wL8vR5tY1nK4z';
+        function getRoomCloudKey() {
+            return `room_${sanitizeRoomCode(currentRoomCode).toLowerCase()}`;
+        }
+
+        async function pushStateToCloudKV(resetFlag = false) {
+            if (bcChannel) {
+                try {
+                    bcChannel.postMessage({
+                        room: currentRoomCode,
+                        type: resetFlag ? 'RESET_ALL' : 'FULL_SYNC',
+                        ts: Date.now()
+                    });
+                } catch (e) {}
+            }
+
+            try {
+                const url = `${KV_BASE}/${getRoomCloudKey()}`;
+                let remoteData = { students: {}, logs: [], config: null, resetAt: 0 };
+
+                if (!resetFlag) {
+                    const getRes = await fetch(url, { cache: 'no-store' });
+                    if (getRes.ok) {
+                        const parsed = await getRes.json();
+                        if (parsed && typeof parsed === 'object') {
+                            remoteData = {
+                                students: parsed.students || {},
+                                logs: Array.isArray(parsed.logs) ? parsed.logs : [],
+                                config: parsed.config || null,
+                                resetAt: parsed.resetAt || 0
+                            };
+                        }
+                    }
+                } else {
+                    remoteData.resetAt = Date.now();
+                }
+
+                if (!resetFlag) {
+                    cloudStore.students.forEach(st => {
+                        if (!st || !st.id) return;
+                        if ((st.updatedAt || 0) < (remoteData.resetAt || 0)) return;
+                        const prev = remoteData.students[st.id];
+                        if (!prev || (st.updatedAt || 0) >= (prev.updatedAt || 0)) {
+                            remoteData.students[st.id] = st;
+                        }
+                    });
+
+                    const mergedLogsMap = new Map();
+                    [...cloudStore.logs, ...remoteData.logs].forEach(l => {
+                        if (l && l.id && (l.timestamp || 0) >= (remoteData.resetAt || 0)) {
+                            mergedLogsMap.set(l.id, l);
+                        }
+                    });
+                    remoteData.logs = Array.from(mergedLogsMap.values())
+                        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+                        .slice(0, 60);
+
+                    if (currentRole === 'teacher') {
+                        remoteData.config = {
+                            materials: cloudStore.materials,
+                            questions: cloudStore.questions,
+                            settings: cloudStore.settings,
+                            updatedAt: Date.now()
+                        };
+                    }
+                }
+
+                const putRes = await fetch(url, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(remoteData)
+                });
+
+                if (putRes.ok) {
+                    cloudConnectedOk = true;
+                    updateSyncStatusBadge(`Ruang ${currentRoomCode} • Terhubung`, true);
+                }
+            } catch (e) {
+                if (!cloudConnectedOk) {
+                    updateSyncStatusBadge(`Ruang ${currentRoomCode} • Mode Lokal`, false);
+                }
+            }
+        }
+
+        async function pollCrossDeviceRelay() {
+            if (isRemoteSyncBusy) return;
+            isRemoteSyncBusy = true;
+            try {
+                const url = `${KV_BASE}/${getRoomCloudKey()}?t=${Date.now()}`;
+                const res = await fetch(url, { cache: 'no-store' });
+                if (res.status === 404) {
+                    cloudConnectedOk = true;
+                    updateSyncStatusBadge(`Ruang ${currentRoomCode} • Terhubung`, true);
+                    return;
+                }
+                if (!res.ok) return;
+
+                cloudConnectedOk = true;
+                updateSyncStatusBadge(`Ruang ${currentRoomCode} • Terhubung`, true);
+
+                const remoteData = await res.json();
+                if (!remoteData || typeof remoteData !== 'object') return;
+
+                let changed = false;
+                const resetAt = remoteData.resetAt || 0;
+
+                if (resetAt > 0 && cloudStore.students.length > 0) {
+                    const validLocal = cloudStore.students.filter(s => (s.updatedAt || 0) >= resetAt);
+                    if (validLocal.length !== cloudStore.students.length) {
+                        cloudStore.students = validLocal;
+                        changed = true;
+                    }
+                }
+
+                if (remoteData.students && typeof remoteData.students === 'object') {
+                    const studentMap = new Map(cloudStore.students.map(s => [s.id, s]));
+                    Object.values(remoteData.students).forEach(inc => {
+                        if (!inc || !inc.id || (inc.updatedAt || 0) < resetAt) return;
+                        const ex = studentMap.get(inc.id);
+                        if (!ex || (inc.updatedAt || 0) > (ex.updatedAt || 0)) {
+                            studentMap.set(inc.id, inc);
+                            changed = true;
+                        }
+                    });
+                    if (changed) {
+                        cloudStore.students = Array.from(studentMap.values());
+                    }
+                }
+
+                if (Array.isArray(remoteData.logs)) {
+                    const logMap = new Map(cloudStore.logs.filter(l => (l.timestamp || 0) >= resetAt).map(l => [l.id, l]));
+                    let logChanged = false;
+                    remoteData.logs.forEach(l => {
+                        if (l && l.id && (l.timestamp || 0) >= resetAt && !logMap.has(l.id)) {
+                            logMap.set(l.id, l);
+                            logChanged = true;
+                        }
+                    });
+                    if (logChanged) {
+                        cloudStore.logs = Array.from(logMap.values())
+                            .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+                            .slice(0, 60);
+                        changed = true;
+                    }
+                }
+
+                if (remoteData.config && currentRole !== 'teacher') {
+                    if (Array.isArray(remoteData.config.materials)) {
+                        cloudStore.materials = remoteData.config.materials;
+                        persistLocalJSON(STORAGE_KEYS.MATERIALS, cloudStore.materials);
+                    }
+                    if (Array.isArray(remoteData.config.questions)) {
+                        cloudStore.questions = remoteData.config.questions;
+                        persistLocalJSON(STORAGE_KEYS.QUESTIONS, cloudStore.questions);
+                    }
+                    if (remoteData.config.settings) {
+                        cloudStore.settings = remoteData.config.settings;
+                        persistLocalJSON(STORAGE_KEYS.SETTINGS, cloudStore.settings);
+                    }
+                }
+
+                if (changed) {
+                    persistLocalJSON(STORAGE_KEYS.STUDENTS, cloudStore.students);
+                    persistLocalJSON(STORAGE_KEYS.LOGS, cloudStore.logs);
+                    handleRealtimeSync();
+                }
+            } catch (e) {
+            } finally {
+                isRemoteSyncBusy = false;
+            }
+        }
+
+        function startCrossDeviceRelay() {
+            if (remoteRelayTimer) clearInterval(remoteRelayTimer);
+            pollCrossDeviceRelay();
+            remoteRelayTimer = setInterval(pollCrossDeviceRelay, 2500);
+        }
+
+        async function saveMaterialsToCloud(list) {
+            cloudStore.materials = list;
+            persistLocalJSON(STORAGE_KEYS.MATERIALS, list);
+            if (bcChannel) {
+                try { bcChannel.postMessage({ room: currentRoomCode, type: 'CONFIG_UPDATE', payload: { materials: list } }); } catch (e) {}
+            }
+            pushStateToCloudKV(false);
+            if (!db || !cloudUser) return;
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'proust_config', 'materials'), { items: list });
+            } catch (e) { console.error(e); }
+        }
+
+        async function saveQuestionsToCloud(list) {
+            cloudStore.questions = list;
+            persistLocalJSON(STORAGE_KEYS.QUESTIONS, list);
+            if (bcChannel) {
+                try { bcChannel.postMessage({ room: currentRoomCode, type: 'CONFIG_UPDATE', payload: { questions: list } }); } catch (e) {}
+            }
+            pushStateToCloudKV(false);
+            if (!db || !cloudUser) return;
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'proust_config', 'questions'), { items: list });
+            } catch (e) { console.error(e); }
+        }
+
+        async function saveSettingsToCloud(cfg) {
+            cloudStore.settings = cfg;
+            persistLocalJSON(STORAGE_KEYS.SETTINGS, cfg);
+            if (bcChannel) {
+                try { bcChannel.postMessage({ room: currentRoomCode, type: 'CONFIG_UPDATE', payload: { settings: cfg } }); } catch (e) {}
+            }
+            pushStateToCloudKV(false);
+            if (!db || !cloudUser) return;
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'proust_config', 'settings'), cfg);
+            } catch (e) { console.error(e); }
+        }
+
+        async function pushActivityLog(text, type = 'info') {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const logId = 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+            const entry = { id: logId, timestamp: Date.now(), time: timeStr, text, type };
+
+            cloudStore.logs.unshift(entry);
+            if (cloudStore.logs.length > 80) cloudStore.logs.length = 80;
+            persistLocalJSON(STORAGE_KEYS.LOGS, cloudStore.logs);
+            if (currentRole === 'teacher') renderTeacherDashboard();
+            if (bcChannel) {
+                try { bcChannel.postMessage({ room: currentRoomCode, type: 'LOG_ADD', payload: entry }); } catch (e) {}
+            }
+            pushStateToCloudKV(false);
+
+            if (!db || !cloudUser) return;
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'proust_logs', logId), entry);
+            } catch (e) { console.error(e); }
+        }
+
+        async function saveStudentRecord(studentObj) {
+            studentObj.updatedAt = Date.now();
+            const idx = cloudStore.students.findIndex(s => s.id === studentObj.id);
+            if (idx !== -1) {
+                cloudStore.students[idx] = { ...studentObj };
+            } else {
+                cloudStore.students.push({ ...studentObj });
+            }
+            persistLocalJSON(STORAGE_KEYS.STUDENTS, cloudStore.students);
+            if (currentRole === 'teacher') renderTeacherDashboard();
+            if (bcChannel) {
+                try { bcChannel.postMessage({ room: currentRoomCode, type: 'STUDENT_UPDATE', payload: { ...studentObj } }); } catch (e) {}
+            }
+            pushStateToCloudKV(false);
+
+            if (!db || !cloudUser) return;
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'proust_students', studentObj.id), { ...studentObj });
+            } catch (e) { console.error(e); }
+        }
+
+        /* =====================================================================
+           4. UI HELPERS: TOAST & CUSTOM CONFIRM MODAL
+        ====================================================================== */
+        function showToast(message, variant = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-500',
+                warning: 'bg-amber-500 text-white border-amber-400',
+                info: 'bg-slate-800 text-white border-slate-700'
+            };
+            const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
+            
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-semibold animate-pop ${colors[variant] || colors.info}`;
+            toast.innerHTML = `<span class="text-base">${icons[variant] || 'ℹ️'}</span><span class="flex-1">${escapeHTML(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 3200);
+        }
+
+        function showCustomConfirm(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            document.getElementById('confirm-cancel-btn').onclick = () => {
+                SoundFX.click();
+                cleanup();
+            };
+            document.getElementById('confirm-ok-btn').onclick = () => {
+                SoundFX.click();
+                cleanup();
+                onConfirm();
+            };
+        }
+
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        /* =====================================================================
+           5. RENDERING PAPAN ULAR TANGGA 10x10 (1 - 100) & SVG TANGGA/ULAR
+        ====================================================================== */
+        // Menghitung koordinat baris (0..9 dari atas) & kolom (0..9 dari kiri) untuk nomor kotak 1..100
+        function getCellGridCoords(cellNumber) {
+            const num = Math.max(1, Math.min(TOTAL_CELLS, cellNumber));
+            const rowFromBottom = Math.floor((num - 1) / BOARD_COLS); // 0..9
+            const visualRow = (BOARD_ROWS - 1) - rowFromBottom; // 9 (bawah) .. 0 (atas)
+            const indexInRow = (num - 1) % BOARD_COLS; // 0..9
+            // Zig-zag boustrophedon: baris genap dari bawah (0,2,4,6,8) kiri->kanan; ganjil (1,3,5,7,9) kanan->kiri
+            const visualCol = (rowFromBottom % 2 === 0) ? indexInRow : (BOARD_COLS - 1 - indexInRow);
+            return { visualRow, visualCol };
+        }
+
+        // Mendapatkan titik tengah (dalam skala viewBox 1000x1000) untuk menggambar SVG Tangga & Ular 3D
+        function getCellCenterSVG(cellNumber) {
+            const { visualRow, visualCol } = getCellGridCoords(cellNumber);
+            const cellW = 1000 / BOARD_COLS; // 100
+            const cellH = 1000 / BOARD_ROWS; // 100
+            return {
+                x: visualCol * cellW + cellW / 2,
+                y: visualRow * cellH + cellH / 2
+            };
+        }
+
+        const CELL_PALETTE = [
+            'bg-amber-100/95', 'bg-sky-100/95', 'bg-emerald-100/95',
+            'bg-purple-100/95', 'bg-rose-100/95', 'bg-indigo-100/95'
+        ];
+
+        function buildBoardVisual(gridElementId, svgElementId) {
+            const gridEl = document.getElementById(gridElementId);
+            const svgEl = document.getElementById(svgElementId);
+            if (!gridEl || !svgEl) return;
+
+            // Buat matriks 10x10
+            const matrix = Array.from({ length: BOARD_ROWS }, () => Array(BOARD_COLS).fill(1));
+            for (let n = 1; n <= TOTAL_CELLS; n++) {
+                const { visualRow, visualCol } = getCellGridCoords(n);
+                matrix[visualRow][visualCol] = n;
+            }
+
+            let html = '';
+            for (let r = 0; r < BOARD_ROWS; r++) {
+                for (let c = 0; c < BOARD_COLS; c++) {
+                    const num = matrix[r][c];
+                    const colorClass = CELL_PALETTE[(r * 3 + c) % CELL_PALETTE.length];
+                    const isLadderStart = LADDERS[num] !== undefined;
+                    const isSnakeHead = SNAKES[num] !== undefined;
+                    const isStart = num === 1;
+                    const isFinish = num === 100;
+
+                    let specialBadge = '';
+                    if (isStart) {
+                        specialBadge = '<span class="text-[7px] sm:text-[9px] font-extrabold bg-indigo-600 text-white px-1 rounded shadow-sm">START</span>';
+                    } else if (isFinish) {
+                        specialBadge = '<span class="text-[7px] sm:text-[9px] font-extrabold bg-amber-500 text-white px-1 rounded shadow-sm">🏆100</span>';
+                    } else if (isLadderStart) {
+                        specialBadge = `<span class="text-[7px] sm:text-[8px] font-bold bg-emerald-600 text-white px-1 rounded">🪜${LADDERS[num]}</span>`;
+                    } else if (isSnakeHead) {
+                        specialBadge = `<span class="text-[7px] sm:text-[8px] font-bold bg-rose-600 text-white px-1 rounded">🐍${SNAKES[num]}</span>`;
+                    }
+
+                    html += `
+                        <div class="board-cell ${colorClass}" data-cell="${num}">
+                            <div class="flex items-start justify-between leading-none">
+                                <span class="text-[9px] sm:text-[11px] font-extrabold ${isFinish ? 'text-amber-700' : 'text-slate-700'}">${num}</span>
+                                ${specialBadge}
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+            gridEl.innerHTML = html;
+
+            // Gambar SVG Tangga 3D & Ular 3D Bergradasi dengan Drop Shadow CSS yang stabil di semua browser
+            svgEl.style.filter = 'drop-shadow(3px 5px 4px rgba(15, 23, 42, 0.34))';
+            let svgContent = `
+                <defs>
+                    <linearGradient id="ladderRailGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="1000">
+                        <stop offset="0%" stop-color="#059669"/>
+                        <stop offset="50%" stop-color="#10b981"/>
+                        <stop offset="100%" stop-color="#047857"/>
+                    </linearGradient>
+                    <linearGradient id="snakeBodyGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="1000">
+                        <stop offset="0%" stop-color="#e11d48"/>
+                        <stop offset="50%" stop-color="#f43f5e"/>
+                        <stop offset="100%" stop-color="#9f1239"/>
+                    </linearGradient>
+                </defs>
+            `;
+
+            // 1. Gambar Tangga 3D Berundak (Termasuk 33->68 dan 42->79 dengan koordinat pasti)
+            Object.entries(LADDERS).forEach(([fromStr, toNum]) => {
+                const from = getCellCenterSVG(Number(fromStr));
+                const to = getCellCenterSVG(Number(toNum));
+                const dx = to.x - from.x;
+                const dy = to.y - from.y;
+                const len = Math.hypot(dx, dy) || 1;
+                const nx = (-dy / len) * 14;
+                const ny = (dx / len) * 14;
+
+                let group = `<g>`;
+                // Dua tiang tangga utama
+                group += `
+                    <line x1="${from.x + nx}" y1="${from.y + ny}" x2="${to.x + nx}" y2="${to.y + ny}" stroke="#065f46" stroke-width="11" stroke-linecap="round" />
+                    <line x1="${from.x - nx}" y1="${from.y - ny}" x2="${to.x - nx}" y2="${to.y - ny}" stroke="#065f46" stroke-width="11" stroke-linecap="round" />
+                    <line x1="${from.x + nx}" y1="${from.y + ny}" x2="${to.x + nx}" y2="${to.y + ny}" stroke="#10b981" stroke-width="6.5" stroke-linecap="round" />
+                    <line x1="${from.x - nx}" y1="${from.y - ny}" x2="${to.x - nx}" y2="${to.y - ny}" stroke="#10b981" stroke-width="6.5" stroke-linecap="round" />
+                `;
+                // Anak tangga 3D
+                const steps = Math.max(5, Math.floor(len / 30));
+                for (let s = 1; s < steps; s++) {
+                    const t = s / steps;
+                    const rx = from.x + dx * t;
+                    const ry = from.y + dy * t;
+                    group += `
+                        <line x1="${rx + nx}" y1="${ry + ny}" x2="${rx - nx}" y2="${ry - ny}" stroke="#065f46" stroke-width="8" stroke-linecap="round" />
+                        <line x1="${rx + nx}" y1="${ry + ny}" x2="${rx - nx}" y2="${ry - ny}" stroke="#6ee7b7" stroke-width="4.5" stroke-linecap="round" />
+                    `;
+                }
+                group += `</g>`;
+                svgContent += group;
+            });
+
+            // 2. Gambar Ular 3D Melingkar dengan Mata & Lidah Bercabang
+            Object.entries(SNAKES).forEach(([headStr, tailNum]) => {
+                const head = getCellCenterSVG(Number(headStr));
+                const tail = getCellCenterSVG(Number(tailNum));
+                const midX = (head.x + tail.x) / 2;
+                const midY = (head.y + tail.y) / 2;
+                const ctrl1X = midX + 55;
+                const ctrl1Y = (head.y + midY) / 2;
+                const ctrl2X = midX - 55;
+                const ctrl2Y = (midY + tail.y) / 2;
+
+                svgContent += `
+                    <g>
+                        <path d="M ${head.x} ${head.y} C ${ctrl1X} ${ctrl1Y}, ${ctrl2X} ${ctrl2Y}, ${tail.x} ${tail.y}"
+                              fill="none" stroke="url(#snakeBodyGrad)" stroke-width="13" stroke-linecap="round" />
+                        <path d="M ${head.x} ${head.y} C ${ctrl1X} ${ctrl1Y}, ${ctrl2X} ${ctrl2Y}, ${tail.x} ${tail.y}"
+                              fill="none" stroke="#fecdd3" stroke-width="4" stroke-dasharray="10 12" stroke-linecap="round" opacity="0.85" />
+                        <!-- Lidah bercabang -->
+                        <path d="M ${head.x} ${head.y - 12} L ${head.x - 4} ${head.y - 22} M ${head.x} ${head.y - 12} L ${head.x + 4} ${head.y - 22}"
+                              stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" />
+                        <!-- Kepala ular 3D -->
+                        <circle cx="${head.x}" cy="${head.y}" r="15" fill="#be123c" stroke="#fda4af" stroke-width="2.5" />
+                        <circle cx="${head.x - 5}" cy="${head.y - 3}" r="3" fill="#ffffff" />
+                        <circle cx="${head.x + 5}" cy="${head.y - 3}" r="3" fill="#ffffff" />
+                        <circle cx="${head.x - 5}" cy="${head.y - 3}" r="1.4" fill="#0f172a" />
+                        <circle cx="${head.x + 5}" cy="${head.y - 3}" r="1.4" fill="#0f172a" />
+                    </g>
+                `;
+            });
+
+            svgEl.innerHTML = svgContent;
+        }
+
+        // Render seluruh pion bidak 3D siswa pada lapisan overlay papan 10x10 (Adaptif anti-tertindih)
+        function renderPawnsOnLayer(layerId, studentsList, highlightStudentId = null) {
+            const layer = document.getElementById(layerId);
+            if (!layer) return;
+
+            const groupedByCell = {};
+            studentsList.forEach(st => {
+                const pos = Math.max(1, Math.min(TOTAL_CELLS, st.position || 1));
+                if (!groupedByCell[pos]) groupedByCell[pos] = [];
+                groupedByCell[pos].push(st);
+            });
+
+            let html = '';
+            Object.entries(groupedByCell).forEach(([posStr, group]) => {
+                const pos = Number(posStr);
+                const { visualRow, visualCol } = getCellGridCoords(pos);
+                const leftPct = (visualCol / BOARD_COLS) * 100;
+                const topPct = (visualRow / BOARD_ROWS) * 100;
+                const widthPct = 100 / BOARD_COLS;
+                const heightPct = 100 / BOARD_ROWS;
+
+                // Prioritaskan pion milik siswa yang sedang bermain agar selalu terlihat
+                const sortedGroup = [...group].sort((a, b) => {
+                    if (a.id === highlightStudentId) return -1;
+                    if (b.id === highlightStudentId) return 1;
+                    return 0;
+                });
+
+                const count = sortedGroup.length;
+                // Jika > 1 siswa di kotak yang sama, gunakan ukuran compact & grid rapi agar tidak saling menindih
+                const isCrowded = count > 1;
+                const maxVisible = count <= 4 ? count : 3;
+                const visibleStudents = sortedGroup.slice(0, maxVisible);
+                const extraCount = count - maxVisible;
+
+                let tokensHtml = '';
+                visibleStudents.forEach(st => {
+                    const isMe = st.id === highlightStudentId;
+                    const shortName = st.name.split(' ')[0].slice(0, isCrowded ? 4 : 6);
+                    const pawnSize = isCrowded ? 'compact' : 'board';
+                    tokensHtml += `
+                        <div title="${escapeHTML(st.name)} (${escapeHTML(st.className)}) - Kotak ${pos}"
+                             class="pawn-token-3d pointer-events-auto flex flex-col items-center leading-none ${isMe ? 'z-30' : 'z-20'}">
+                            ${createCute3DPawnHTML(st.pawnEmoji, st.pawnColor, pawnSize, isMe)}
+                            <span class="px-0.5 rounded text-[6px] sm:text-[7px] font-extrabold leading-none truncate max-w-[26px] sm:max-w-[34px] shadow ${isMe ? 'bg-indigo-700 text-white' : 'bg-slate-900/85 text-white'}">
+                                ${escapeHTML(shortName)}
+                            </span>
+                        </div>
+                    `;
+                });
+
+                if (extraCount > 0) {
+                    const allNames = sortedGroup.map(s => s.name).join(', ');
+                    tokensHtml += `
+                        <div title="${escapeHTML(allNames)}"
+                             class="pointer-events-auto px-1 py-0.5 rounded-full bg-indigo-700 text-white text-[7px] font-extrabold border border-white shadow leading-none">
+                            +${extraCount}
+                        </div>
+                    `;
+                }
+
+                const layoutClass = count === 1
+                    ? 'flex items-end justify-center pb-0.5'
+                    : 'grid grid-cols-2 place-items-center content-end gap-x-0.5 gap-y-0 pb-0.5 px-0.5';
+
+                html += `
+                    <div style="left:${leftPct}%; top:${topPct}%; width:${widthPct}%; height:${heightPct}%;"
+                         class="absolute ${layoutClass}">
+                        ${tokensHtml}
+                    </div>
+                `;
+            });
+
+            layer.innerHTML = html;
+        }
+
+        /* =====================================================================
+           6. NAVIGASI UTAMA & LOGIN GURU
+        ====================================================================== */
+        let currentRole = 'landing'; // 'landing' | 'teacher' | 'student'
+        let currentStudentId = null;
+
+        function switchMainView(viewName) {
+            currentRole = viewName;
+            ['view-landing', 'view-teacher', 'view-student'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+        }
+
+        function openTeacherLoginModal() {
+            SoundFX.click();
+            const modal = document.getElementById('modal-teacher-login');
+            document.getElementById('teacher-password-input').value = '';
+            document.getElementById('teacher-login-error').classList.add('hidden');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('teacher-password-input').focus(), 100);
+        }
+
+        function closeTeacherLoginModal() {
+            SoundFX.click();
+            const modal = document.getElementById('modal-teacher-login');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleTeacherLogin(e) {
+            e.preventDefault();
+            const pwd = document.getElementById('teacher-password-input').value.trim();
+            if (pwd === 'guru123') {
+                SoundFX.correct();
+                closeTeacherLoginModal();
+                switchMainView('teacher');
+                buildBoardVisual('teacher-board-grid', 'teacher-board-svg');
+                switchTeacherTab('monitor');
+                renderTeacherDashboard();
+                showToast('Selamat datang di Dashboard Guru!', 'success');
+            } else {
+                SoundFX.wrong();
+                document.getElementById('teacher-login-error').classList.remove('hidden');
+            }
+        }
+
+        function exitToLanding() {
+            SoundFX.click();
+            if (studentTimerInterval) {
+                clearInterval(studentTimerInterval);
+                studentTimerInterval = null;
+            }
+            switchMainView('landing');
+        }
+
+        /* =====================================================================
+           7. DASHBOARD GURU: TABS, LIVE MONITORING, MATERI, BANK SOAL, SETTINGS
+        ====================================================================== */
+        function switchTeacherTab(tabName) {
+            SoundFX.click();
+            ['monitor', 'materials', 'questions', 'settings'].forEach(t => {
+                document.getElementById(`teacher-tab-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-btn-${t}`);
+                btn.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm');
+                btn.classList.add('text-slate-600');
+            });
+
+            document.getElementById(`teacher-tab-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            activeBtn.classList.add('bg-white', 'text-indigo-600', 'shadow-sm');
+            activeBtn.classList.remove('text-slate-600');
+
+            if (tabName === 'monitor') renderTeacherDashboard();
+            if (tabName === 'materials') renderTeacherMaterials();
+            if (tabName === 'questions') renderTeacherQuestions();
+            if (tabName === 'settings') {
+                const cfg = getSettings();
+                document.getElementById('setting-duration-input').value = cfg.durationMinutes;
+                document.getElementById('setting-wrongs-per-life-input').value = cfg.wrongsPerLife;
+                const roomInput = document.getElementById('teacher-room-code-input');
+                if (roomInput) roomInput.value = currentRoomCode;
+                const savedFb = localStorage.getItem(STORAGE_KEYS.CUSTOM_FB) || '';
+                document.getElementById('setting-firebase-config-input').value = savedFb;
+                updateSyncStatusBadge(syncModeLabel, true);
+            }
+        }
+
+        function renderTeacherDashboard() {
+            if (currentRole !== 'teacher') return;
+
+            const students = getAllStudents();
+            const logs = getLogs();
+            const materials = getMaterials();
+            const questions = getQuestions();
+
+            document.getElementById('count-materials-badge').textContent = materials.length;
+            document.getElementById('count-questions-badge').textContent = questions.length;
+
+            // Statistik Ringkas
+            const total = students.length;
+            const finished = students.filter(s => s.status === 'Selesai' || s.status === 'Waktu Habis').length;
+            const active = total - finished;
+            const avgScore = total > 0 ? Math.round(students.reduce((acc, s) => acc + (s.score || 0), 0) / total) : 0;
+
+            document.getElementById('stat-total-students').textContent = total;
+            document.getElementById('stat-active-students').textContent = active;
+            document.getElementById('stat-finished-students').textContent = finished;
+            document.getElementById('stat-avg-score').textContent = avgScore;
+            document.getElementById('active-pill-count').textContent = `${total} Siswa`;
+
+            // Render Pion di Papan Live Guru
+            renderPawnsOnLayer('teacher-pawns-layer', students);
+
+            // Render Status Aktivitas Real-Time
+            const statusContainer = document.getElementById('teacher-live-status-list');
+            if (students.length === 0) {
+                statusContainer.innerHTML = `<div class="text-center text-slate-400 text-sm py-8">Belum ada siswa yang masuk ke sesi ini.</div>`;
+            } else {
+                // Urutkan berdasarkan aktivitas terbaru
+                const recentStudents = [...students].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                statusContainer.innerHTML = recentStudents.map(st => {
+                    const badgeStyle = getStatusBadgeStyle(st.status);
+                    return `
+                        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="shrink-0">
+                                    ${createCute3DPawnHTML(st.pawnEmoji, st.pawnColor, 'header')}
+                                </div>
+                                <div class="truncate">
+                                    <p class="text-xs font-bold text-slate-800 truncate">${escapeHTML(st.name)} <span class="text-slate-400 font-normal">(${escapeHTML(st.className)})</span></p>
+                                    <p class="text-[11px] text-slate-500">Kotak <strong>${st.position}</strong> • Skor: <strong>${st.score}</strong></p>
+                                </div>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap ${badgeStyle}">
+                                ${escapeHTML(st.status)}
+                            </span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Render Log Aktivitas Terbaru
+            const logContainer = document.getElementById('teacher-activity-log');
+            if (logs.length === 0) {
+                logContainer.innerHTML = `<div class="text-center text-slate-400 text-sm py-8">Menunggu aktivitas permainan siswa...</div>`;
+            } else {
+                logContainer.innerHTML = logs.map(l => {
+                    const dotColor = l.type === 'success' ? 'bg-emerald-500' : l.type === 'danger' ? 'bg-rose-500' : l.type === 'bonus' ? 'bg-amber-500' : 'bg-indigo-500';
+                    return `
+                        <div class="flex items-start gap-2 p-2 rounded-xl bg-slate-50/90 border border-slate-100">
+                            <span class="w-2 h-2 rounded-full ${dotColor} mt-1.5 shrink-0"></span>
+                            <div class="flex-1 text-slate-700 leading-snug">${escapeHTML(l.text)}</div>
+                            <span class="text-[10px] text-slate-400 font-mono shrink-0">${escapeHTML(l.time)}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Render Tabel Rekap Nilai (Leaderboard)
+            const searchQuery = (document.getElementById('leaderboard-search')?.value || '').toLowerCase().trim();
+            const filtered = students.filter(st =>
+                st.name.toLowerCase().includes(searchQuery) ||
+                st.className.toLowerCase().includes(searchQuery)
+            );
+
+            // Sort: Total Nilai tertinggi, lalu Posisi Kotak tertinggi, lalu Benar terbanyak
+            filtered.sort((a, b) => {
+                if ((b.score || 0) !== (a.score || 0)) return (b.score || 0) - (a.score || 0);
+                if ((b.position || 1) !== (a.position || 1)) return (b.position || 1) - (a.position || 1);
+                return (b.correct || 0) - (a.correct || 0);
+            });
+
+            const tbody = document.getElementById('teacher-leaderboard-body');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="py-10 text-center text-slate-400">Tidak ada data siswa yang cocok.</td></tr>`;
+            } else {
+                tbody.innerHTML = filtered.map((st, idx) => {
+                    const rank = idx + 1;
+                    const rankBadge = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
+                    return `
+                        <tr class="hover:bg-indigo-50/40 transition">
+                            <td class="py-3 px-3 text-center font-extrabold text-slate-700">${rankBadge}</td>
+                            <td class="py-3 px-3">
+                                <div class="inline-flex">
+                                    ${createCute3DPawnHTML(st.pawnEmoji, st.pawnColor, 'header')}
+                                </div>
+                            </td>
+                            <td class="py-3 px-3 font-bold text-slate-900">${escapeHTML(st.name)}</td>
+                            <td class="py-3 px-3 text-slate-600 font-medium">${escapeHTML(st.className)}</td>
+                            <td class="py-3 px-3 text-center text-slate-600">${escapeHTML(st.absen)}</td>
+                            <td class="py-3 px-3">
+                                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${getStatusBadgeStyle(st.status)}">
+                                    ${escapeHTML(st.status)}
+                                </span>
+                            </td>
+                            <td class="py-3 px-3 text-center font-bold text-slate-800">Kotak ${st.position}</td>
+                            <td class="py-3 px-3 text-center font-bold text-emerald-600">${st.correct || 0}</td>
+                            <td class="py-3 px-3 text-center font-bold text-rose-600">${st.wrong || 0}</td>
+                            <td class="py-3 px-3 text-right font-display font-bold text-base text-indigo-700">${st.score || 0}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+        }
+
+        function getStatusBadgeStyle(status) {
+            switch (status) {
+                case 'Selesai': return 'bg-emerald-100 text-emerald-800';
+                case 'Waktu Habis':
+                case 'Nyawa Habis': return 'bg-rose-100 text-rose-800';
+                case 'Sedang Menjawab Soal': return 'bg-amber-100 text-amber-800';
+                case 'Mengocok Dadu': return 'bg-purple-100 text-purple-800';
+                case 'Membaca Materi': return 'bg-sky-100 text-sky-800';
+                default: return 'bg-indigo-100 text-indigo-800';
+            }
+        }
+
+        function confirmResetStudents() {
+            showCustomConfirm(
+                'Reset Seluruh Data Siswa?',
+                'Semua data skor, posisi pion, dan log aktivitas siswa akan dihapus permanen. Materi dan Bank Soal tetap aman.',
+                async () => {
+                    const prevStudents = [...cloudStore.students];
+                    cloudStore.students = [];
+                    cloudStore.logs = [];
+                    persistLocalJSON(STORAGE_KEYS.STUDENTS, []);
+                    persistLocalJSON(STORAGE_KEYS.LOGS, []);
+                    await pushStateToCloudKV(true);
+                    if (db && cloudUser) {
+                        try {
+                            for (const st of prevStudents) {
+                                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'proust_students', st.id));
+                            }
+                        } catch (e) {}
+                    }
+                    renderTeacherDashboard();
+                    showToast('Data seluruh siswa berhasil direset!', 'success');
+                }
+            );
+        }
+
+        function forceSyncNow() {
+            SoundFX.click();
+            pollCrossDeviceRelay();
+            pushStateToCloudKV(false);
+            showToast(`Menyinkronkan data Ruang ${currentRoomCode}...`, 'info');
+        }
+
+        function applyTeacherRoomCode() {
+            SoundFX.click();
+            const input = document.getElementById('teacher-room-code-input');
+            const newCode = sanitizeRoomCode(input ? input.value : '');
+            currentRoomCode = newCode;
+            if (input) input.value = newCode;
+            try { localStorage.setItem(STORAGE_KEYS.ROOM_CODE, newCode); } catch (e) {}
+            cloudConnectedOk = false;
+            updateSyncStatusBadge(`Menghubungkan Ruang ${currentRoomCode}...`, false);
+            startCrossDeviceRelay();
+            pushStateToCloudKV(false);
+            showToast(`Kode Ruang Kelas aktif: ${newCode}`, 'success');
+        }
+
+        function copyRoomShareInfo() {
+            SoundFX.click();
+            const shareText = `Gabung Kuis Ular Tangga: Hukum Proust!\nKode Ruang Kelas: ${currentRoomCode}\nBuka link permainan, pilih Masuk sebagai Murid, lalu masukkan Kode Ruang: ${currentRoomCode}`;
+            const temp = document.createElement('textarea');
+            temp.value = shareText;
+            document.body.appendChild(temp);
+            temp.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(temp);
+            showToast(`Info & Kode Ruang "${currentRoomCode}" disalin!`, 'success');
+        }
+
+        /* --- PENGATURAN GAME & KONEKSI CLOUD --- */
+        function saveGameSettings(e) {
+            e.preventDefault();
+            SoundFX.click();
+            const mins = parseInt(document.getElementById('setting-duration-input').value, 10);
+            const wrongsPerLife = parseInt(document.getElementById('setting-wrongs-per-life-input').value, 10);
+            if (isNaN(mins) || mins < 1 || isNaN(wrongsPerLife) || wrongsPerLife < 1) return;
+            saveSettingsToCloud({ durationMinutes: mins, wrongsPerLife });
+            showToast(`Pengaturan disimpan (${mins} menit, ${wrongsPerLife}x salah berturut-turut = -1 nyawa)!`, 'success');
+        }
+
+        function saveCustomCloudConfig() {
+            SoundFX.click();
+            const raw = document.getElementById('setting-firebase-config-input').value.trim();
+            if (!raw) {
+                showToast('Tempel JSON konfigurasi Firebase terlebih dahulu.', 'warning');
+                return;
+            }
+            try {
+                const parsed = JSON.parse(raw);
+                if (!parsed.apiKey || !parsed.projectId) {
+                    showToast('Format JSON tidak valid (pastikan ada apiKey & projectId).', 'error');
+                    return;
+                }
+                localStorage.setItem(STORAGE_KEYS.CUSTOM_FB, JSON.stringify(parsed));
+                showToast('Konfigurasi Cloud disimpan! Memuat ulang untuk menghubungkan...', 'success');
+                setTimeout(() => window.location.reload(), 900);
+            } catch (e) {
+                showToast('Teks harus berupa format JSON yang valid.', 'error');
+            }
+        }
+
+        function clearCustomCloudConfig() {
+            SoundFX.click();
+            localStorage.removeItem(STORAGE_KEYS.CUSTOM_FB);
+            document.getElementById('setting-firebase-config-input').value = '';
+            showToast('Konfigurasi Cloud dihapus. Memuat ulang...', 'info');
+            setTimeout(() => window.location.reload(), 800);
+        }
+
+        function exportLeaderboardCSV() {
+            SoundFX.click();
+            const students = getAllStudents();
+            if (students.length === 0) {
+                showToast('Belum ada data siswa untuk diexport.', 'warning');
+                return;
+            }
+            students.sort((a, b) => (b.score || 0) - (a.score || 0));
+
+            const headers = ['Peringkat', 'Nama Lengkap', 'Kelas', 'No Absen', 'Status', 'Posisi Kotak', 'Jumlah Benar', 'Jumlah Salah', 'Total Nilai Akhir'];
+            const rows = students.map((st, idx) => [
+                idx + 1,
+                `"${String(st.name).replace(/"/g, '""')}"`,
+                `"${String(st.className).replace(/"/g, '""')}"`,
+                st.absen,
+                `"${st.status}"`,
+                st.position,
+                st.correct || 0,
+                st.wrong || 0,
+                st.score || 0
+            ]);
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Rekap_Ular_Tangga_Hukum_Proust_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('File CSV berhasil diunduh!', 'success');
+        }
+
+        /* --- CRUD MATERI PEMBELAJARAN --- */
+        function renderTeacherMaterials() {
+            const list = getMaterials();
+            document.getElementById('count-materials-badge').textContent = list.length;
+            const container = document.getElementById('teacher-materials-list');
+
+            if (list.length === 0) {
+                container.innerHTML = `<div class="bg-white rounded-3xl p-8 text-center text-slate-400 border border-slate-200">Belum ada materi. Tambahkan materi pertama di formulir sebelah kiri.</div>`;
+                return;
+            }
+
+            container.innerHTML = list.map((mat, i) => `
+                <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-start justify-between gap-3 mb-2">
+                        <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">Materi #${i + 1}</span>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="editMaterial('${mat.id}')" class="px-3 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-700 hover:bg-amber-100 transition">✏️ Edit</button>
+                            <button onclick="deleteMaterial('${mat.id}')" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 transition">🗑️ Hapus</button>
+                        </div>
+                    </div>
+                    <h4 class="text-lg font-bold text-slate-900 mb-2">${escapeHTML(mat.title)}</h4>
+                    <p class="text-sm text-slate-600 whitespace-pre-line leading-relaxed">${escapeHTML(mat.content)}</p>
+                </div>
+            `).join('');
+        }
+
+        function saveMaterial(e) {
+            e.preventDefault();
+            SoundFX.click();
+            const idInput = document.getElementById('material-id-input').value;
+            const title = document.getElementById('material-title-input').value.trim();
+            const content = document.getElementById('material-content-input').value.trim();
+            if (!title || !content) return;
+
+            const list = getMaterials();
+            if (idInput) {
+                const idx = list.findIndex(m => m.id === idInput);
+                if (idx !== -1) {
+                    list[idx].title = title;
+                    list[idx].content = content;
+                }
+                showToast('Materi berhasil diperbarui!', 'success');
+            } else {
+                list.push({ id: 'mat-' + Date.now(), title, content });
+                showToast('Materi baru berhasil ditambahkan!', 'success');
+            }
+
+            saveMaterialsToCloud(list);
+            resetMaterialForm();
+            renderTeacherMaterials();
+        }
+
+        function confirmResetDefaultMaterials() {
+            showCustomConfirm(
+                'Kembalikan Materi Default Hukum Proust?',
+                'Daftar materi akan diganti kembali ke 2 bab materi bawaan Hukum Proust.',
+                () => {
+                    saveMaterialsToCloud([...DEFAULT_MATERIALS]);
+                    resetMaterialForm();
+                    renderTeacherMaterials();
+                    showToast('Materi default Hukum Proust dipulihkan!', 'success');
+                }
+            );
+        }
+
+        function editMaterial(id) {
+            SoundFX.click();
+            const mat = getMaterials().find(m => m.id === id);
+            if (!mat) return;
+            document.getElementById('material-id-input').value = mat.id;
+            document.getElementById('material-title-input').value = mat.title;
+            document.getElementById('material-content-input').value = mat.content;
+            document.getElementById('material-form-title').textContent = '✏️ Edit Materi Pembelajaran';
+            document.getElementById('material-cancel-edit-btn').classList.remove('hidden');
+        }
+
+        function resetMaterialForm() {
+            document.getElementById('material-id-input').value = '';
+            document.getElementById('material-title-input').value = '';
+            document.getElementById('material-content-input').value = '';
+            document.getElementById('material-form-title').textContent = '➕ Tambah Materi Baru';
+            document.getElementById('material-cancel-edit-btn').classList.add('hidden');
+        }
+
+        function deleteMaterial(id) {
+            showCustomConfirm('Hapus Materi Ini?', 'Materi yang dihapus tidak akan muncul lagi di halaman baca siswa.', () => {
+                const list = getMaterials().filter(m => m.id !== id);
+                saveMaterialsToCloud(list);
+                renderTeacherMaterials();
+                showToast('Materi berhasil dihapus.', 'info');
+            });
+        }
+
+        /* --- CRUD BANK SOAL (DENGAN PENJELASAN / PEMBAHASAN) --- */
+        function renderTeacherQuestions() {
+            const list = getQuestions();
+            document.getElementById('count-questions-badge').textContent = list.length;
+            const container = document.getElementById('teacher-questions-list');
+
+            if (list.length === 0) {
+                container.innerHTML = `<div class="bg-white rounded-3xl p-8 text-center text-slate-400 border border-slate-200">Bank soal masih kosong. Tambahkan soal pilihan ganda di sebelah kiri.</div>`;
+                return;
+            }
+
+            container.innerHTML = list.map((q, i) => {
+                const optsHtml = ['A', 'B', 'C', 'D', 'E'].map(letter => {
+                    const isKey = q.answer === letter;
+                    return `
+                        <div class="px-3 py-1.5 rounded-xl text-xs border ${isKey ? 'bg-emerald-50 border-emerald-300 text-emerald-900 font-bold' : 'bg-slate-50 border-slate-200/70 text-slate-600'}">
+                            <span class="font-extrabold mr-1">${letter}.</span> ${escapeHTML(q.options[letter] || '')}
+                            ${isKey ? '<span class="ml-1.5 text-emerald-600">✔ Kunci</span>' : ''}
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm">
+                        <div class="flex items-start justify-between gap-2 mb-2.5">
+                            <span class="text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg">Soal #${i + 1}</span>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="editQuestion('${q.id}')" class="px-3 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-700 hover:bg-amber-100 transition">✏️ Edit</button>
+                                <button onclick="deleteQuestion('${q.id}')" class="px-3 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100 transition">🗑️ Hapus</button>
+                            </div>
+                        </div>
+                        <p class="font-bold text-slate-900 text-sm sm:text-base mb-3">${escapeHTML(q.question)}</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">${optsHtml}</div>
+                        <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3 text-xs text-indigo-950">
+                            <span class="font-bold text-indigo-700">💡 Pembahasan:</span> ${escapeHTML(q.explanation || 'Tidak ada pembahasan tambahan.')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function saveQuestion(e) {
+            e.preventDefault();
+            SoundFX.click();
+            const idInput = document.getElementById('question-id-input').value;
+            const question = document.getElementById('question-text-input').value.trim();
+            const options = {
+                A: document.getElementById('opt-a-input').value.trim(),
+                B: document.getElementById('opt-b-input').value.trim(),
+                C: document.getElementById('opt-c-input').value.trim(),
+                D: document.getElementById('opt-d-input').value.trim(),
+                E: document.getElementById('opt-e-input').value.trim()
+            };
+            const answer = document.getElementById('question-answer-input').value;
+            const explanation = document.getElementById('question-explanation-input').value.trim();
+
+            const list = getQuestions();
+            if (idInput) {
+                const idx = list.findIndex(q => q.id === idInput);
+                if (idx !== -1) {
+                    list[idx] = { ...list[idx], question, options, answer, explanation };
+                }
+                showToast('Soal & pembahasan berhasil diperbarui!', 'success');
+            } else {
+                list.push({ id: 'q-' + Date.now(), question, options, answer, explanation });
+                showToast('Soal baru berhasil ditambahkan ke Bank Soal!', 'success');
+            }
+
+            saveQuestionsToCloud(list);
+            resetQuestionForm();
+            renderTeacherQuestions();
+        }
+
+        function confirmResetDefaultQuestions() {
+            showCustomConfirm(
+                'Kembalikan Soal Default Hukum Proust?',
+                'Bank soal akan diganti kembali ke 12 soal pilihan ganda bawaan Hukum Proust.',
+                () => {
+                    saveQuestionsToCloud([...DEFAULT_QUESTIONS]);
+                    resetQuestionForm();
+                    renderTeacherQuestions();
+                    showToast('Bank soal default Hukum Proust dipulihkan!', 'success');
+                }
+            );
+        }
+
+        function editQuestion(id) {
+            SoundFX.click();
+            const q = getQuestions().find(item => item.id === id);
+            if (!q) return;
+            document.getElementById('question-id-input').value = q.id;
+            document.getElementById('question-text-input').value = q.question;
+            document.getElementById('opt-a-input').value = q.options.A || '';
+            document.getElementById('opt-b-input').value = q.options.B || '';
+            document.getElementById('opt-c-input').value = q.options.C || '';
+            document.getElementById('opt-d-input').value = q.options.D || '';
+            document.getElementById('opt-e-input').value = q.options.E || '';
+            document.getElementById('question-answer-input').value = q.answer;
+            document.getElementById('question-explanation-input').value = q.explanation || '';
+            document.getElementById('question-form-title').textContent = '✏️ Edit Soal Pilihan Ganda';
+            document.getElementById('question-cancel-edit-btn').classList.remove('hidden');
+        }
+
+        function resetQuestionForm() {
+            document.getElementById('question-id-input').value = '';
+            document.getElementById('question-text-input').value = '';
+            ['a', 'b', 'c', 'd', 'e'].forEach(l => document.getElementById(`opt-${l}-input`).value = '');
+            document.getElementById('question-answer-input').value = 'A';
+            document.getElementById('question-explanation-input').value = '';
+            document.getElementById('question-form-title').textContent = '➕ Tambah Soal Pilihan Ganda';
+            document.getElementById('question-cancel-edit-btn').classList.add('hidden');
+        }
+
+        function deleteQuestion(id) {
+            showCustomConfirm('Hapus Soal Ini?', 'Soal akan dihapus permanen dari Bank Soal.', () => {
+                const list = getQuestions().filter(q => q.id !== id);
+                saveQuestionsToCloud(list);
+                renderTeacherQuestions();
+                showToast('Soal berhasil dihapus.', 'info');
+            });
+        }
+
+        /* =====================================================================
+           8. ALUR MURID: REGISTRASI -> BACA MATERI -> ARENA GAME -> SUMMARY
+        ====================================================================== */
+        let studentState = null;
+        let studentTimerInterval = null;
+        let isAnimatingMove = false;
+        let currentActiveQuestion = null;
+
+        function setStudentSubStep(stepId) {
+            ['student-step-register', 'student-step-pawn-reveal', 'student-step-material', 'student-step-game', 'student-step-summary']
+                .forEach(id => document.getElementById(id).classList.add('hidden'));
+            document.getElementById(stepId).classList.remove('hidden');
+        }
+
+        function openStudentFlow() {
+            SoundFX.click();
+            const questions = getQuestions();
+            if (questions.length === 0) {
+                showToast('Bank soal guru masih kosong! Minta guru menambahkan soal terlebih dahulu.', 'warning');
+                return;
+            }
+            const roomInput = document.getElementById('student-room-input');
+            if (roomInput) roomInput.value = currentRoomCode;
+            switchMainView('student');
+            setStudentSubStep('student-step-register');
+        }
+
+        // Pilih pion unik yang belum dipakai siswa lain jika memungkinkan
+        function assignUniquePawn() {
+            const existing = getAllStudents();
+            const usedCombos = new Set(existing.map(s => `${s.pawnEmoji}|${s.pawnColor}`));
+            const allCombos = [];
+            for (const e of PAWN_EMOJIS) {
+                for (const c of PAWN_COLORS) {
+                    allCombos.push({ emoji: e, color: c });
+                }
+            }
+            const available = allCombos.filter(item => !usedCombos.has(`${item.emoji}|${item.color}`));
+            const pool = available.length > 0 ? available : allCombos;
+            return pool[Math.floor(Math.random() * pool.length)];
+        }
+
+        // Langkah 1: Submit Form Data Diri
+        function handleStudentRegister(e) {
+            e.preventDefault();
+            SoundFX.correct();
+
+            const roomCodeInput = document.getElementById('student-room-input')?.value || currentRoomCode;
+            const resolvedRoom = sanitizeRoomCode(roomCodeInput);
+            if (resolvedRoom !== currentRoomCode) {
+                currentRoomCode = resolvedRoom;
+                try { localStorage.setItem(STORAGE_KEYS.ROOM_CODE, resolvedRoom); } catch (e) {}
+                cloudConnectedOk = false;
+                updateSyncStatusBadge(`Menghubungkan Ruang ${currentRoomCode}...`, false);
+                startCrossDeviceRelay();
+            }
+
+            const name = document.getElementById('student-name-input').value.trim();
+            const className = document.getElementById('student-class-input').value.trim();
+            const absen = document.getElementById('student-absen-input').value.trim();
+            if (!name || !className || !absen) return;
+
+            const pawn = assignUniquePawn();
+            const settings = getSettings();
+
+            studentState = {
+                id: 'stu-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                name,
+                className,
+                absen,
+                pawnEmoji: pawn.emoji,
+                pawnColor: pawn.color,
+                position: 1,
+                score: 0,
+                correct: 0,
+                wrong: 0,
+                consecutiveWrongs: 0,
+                lives: 3,
+                wrongsPerLife: settings.wrongsPerLife,
+                status: 'Membaca Materi',
+                canRollDice: false,
+                answeredQuestionIds: [],
+                remainingSeconds: settings.durationMinutes * 60,
+                isFinished: false
+            };
+
+            currentStudentId = studentState.id;
+            saveStudentRecord(studentState);
+            pushActivityLog(`${studentState.name} (${studentState.className}) bergabung & sedang membaca materi.`, 'info');
+
+            // Tampilkan Kartu Perkenalan Pion 3D Lucu
+            const previewEl = document.getElementById('reveal-pawn-preview');
+            previewEl.innerHTML = createCute3DPawnHTML(studentState.pawnEmoji, studentState.pawnColor, 'large');
+            document.getElementById('reveal-student-name').textContent = studentState.name;
+            document.getElementById('reveal-student-meta').textContent = `Kelas ${studentState.className} • No. Absen ${studentState.absen}`;
+
+            setStudentSubStep('student-step-pawn-reveal');
+        }
+
+        // Modal Baca Materi Selama Bermain
+        function openInGameMaterialModal() {
+            SoundFX.click();
+            const materials = getMaterials();
+            const container = document.getElementById('ingame-materials-list');
+
+            if (materials.length === 0) {
+                container.innerHTML = `<div class="p-6 rounded-2xl bg-slate-50 text-slate-500 text-sm text-center">Belum ada ringkasan materi yang ditambahkan oleh guru.</div>`;
+            } else {
+                container.innerHTML = materials.map((m, idx) => `
+                    <article class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-4 sm:p-5">
+                        <span class="inline-block text-[11px] font-bold text-indigo-600 bg-indigo-100/80 px-2.5 py-0.5 rounded-md mb-1.5">Bab ${idx + 1}</span>
+                        <h4 class="text-base sm:text-lg font-bold text-slate-900 mb-2">${escapeHTML(m.title)}</h4>
+                        <div class="text-xs sm:text-sm text-slate-700 whitespace-pre-line leading-relaxed">${escapeHTML(m.content)}</div>
+                    </article>
+                `).join('');
+            }
+
+            const modal = document.getElementById('modal-ingame-material');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeInGameMaterialModal() {
+            SoundFX.click();
+            const modal = document.getElementById('modal-ingame-material');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Langkah 2: Halaman Baca Materi
+        function goToStudyMaterial() {
+            SoundFX.click();
+            const materials = getMaterials();
+            const container = document.getElementById('student-materials-container');
+
+            const headerPawn = document.getElementById('mat-header-pawn');
+            headerPawn.className = 'flex items-center justify-center shrink-0';
+            headerPawn.innerHTML = createCute3DPawnHTML(studentState.pawnEmoji, studentState.pawnColor, 'header');
+            document.getElementById('mat-student-info').textContent = `${studentState.name} (${studentState.className})`;
+
+            if (materials.length === 0) {
+                container.innerHTML = `<div class="p-6 rounded-2xl bg-slate-50 text-slate-500 text-sm text-center">Guru belum menambahkan ringkasan materi. Kamu bisa langsung mulai bermain!</div>`;
+            } else {
+                container.innerHTML = materials.map((m, idx) => `
+                    <article class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-5 sm:p-6">
+                        <span class="inline-block text-[11px] font-bold text-indigo-600 bg-indigo-100/80 px-2.5 py-0.5 rounded-md mb-2">Bab ${idx + 1}</span>
+                        <h3 class="text-lg font-bold text-slate-900 mb-2.5">${escapeHTML(m.title)}</h3>
+                        <div class="text-sm text-slate-700 whitespace-pre-line leading-relaxed">${escapeHTML(m.content)}</div>
+                    </article>
+                `).join('');
+            }
+
+            setStudentSubStep('student-step-material');
+        }
+
+        // Langkah 3: Masuk Arena Game
+        function startStudentGame() {
+            SoundFX.click();
+            studentState.status = 'Siap Mengambil Soal';
+            saveStudentRecord(studentState);
+            pushActivityLog(`${studentState.name} selesai membaca materi & masuk ke Arena Permainan!`, 'info');
+
+            setStudentSubStep('student-step-game');
+            buildBoardVisual('student-board-grid', 'student-board-svg');
+
+            // Set Header Info
+            const pawnEl = document.getElementById('game-student-pawn');
+            pawnEl.className = 'flex items-center justify-center shrink-0';
+            pawnEl.innerHTML = createCute3DPawnHTML(studentState.pawnEmoji, studentState.pawnColor, 'header');
+            document.getElementById('game-student-name').textContent = studentState.name;
+            document.getElementById('game-student-meta').textContent = `Kelas ${studentState.className} • Absen ${studentState.absen}`;
+
+            updateStudentGameUI();
+            startStudentTimer();
+        }
+
+        function startStudentTimer() {
+            if (studentTimerInterval) clearInterval(studentTimerInterval);
+            renderTimerDisplay();
+
+            studentTimerInterval = setInterval(() => {
+                if (!studentState || studentState.isFinished) {
+                    clearInterval(studentTimerInterval);
+                    return;
+                }
+                studentState.remainingSeconds -= 1;
+                renderTimerDisplay();
+
+                if (studentState.remainingSeconds <= 0) {
+                    studentState.remainingSeconds = 0;
+                    clearInterval(studentTimerInterval);
+                    endStudentGame('Waktu Habis', '⏰ Waktu Pengerjaan Habis!');
+                }
+            }, 1000);
+        }
+
+        function renderTimerDisplay() {
+            const secs = Math.max(0, studentState.remainingSeconds);
+            const m = String(Math.floor(secs / 60)).padStart(2, '0');
+            const s = String(secs % 60).padStart(2, '0');
+            const display = document.getElementById('game-timer-display');
+            const box = document.getElementById('timer-box');
+            display.textContent = `${m}:${s}`;
+
+            if (secs <= 30) {
+                box.className = 'bg-rose-100 border border-rose-300 px-3 py-1.5 rounded-xl text-center animate-pulse';
+                display.className = 'font-display font-bold text-base sm:text-lg text-rose-600';
+            }
+        }
+
+        function updateStudentGameUI() {
+            if (!studentState) return;
+
+            const currentLives = typeof studentState.lives === 'number' ? studentState.lives : 3;
+            const heartsStr = '❤️'.repeat(Math.max(0, currentLives)) + '🖤'.repeat(Math.max(0, 3 - currentLives));
+            document.getElementById('game-lives-display').textContent = heartsStr;
+
+            const wrongsRule = studentState.wrongsPerLife || getSettings().wrongsPerLife || 3;
+            const ruleHintEl = document.getElementById('lives-rule-hint');
+            if (ruleHintEl) {
+                ruleHintEl.textContent = `❤️ Salah ${wrongsRule}x berturut-turut = -1 nyawa`;
+            }
+
+            document.getElementById('game-correct-display').textContent = studentState.correct;
+            document.getElementById('game-wrong-display').textContent = studentState.wrong;
+            document.getElementById('game-score-display').textContent = studentState.score;
+            document.getElementById('game-pos-badge').textContent = studentState.position;
+
+            const totalQuestions = getQuestions().length;
+            const remainingCount = Math.max(0, totalQuestions - studentState.answeredQuestionIds.length);
+            document.getElementById('game-question-remaining').textContent = `${remainingCount} / ${totalQuestions} Soal`;
+
+            // Atur Status Tombol Ambil Soal vs Kocok Dadu
+            const btnTake = document.getElementById('btn-take-question');
+            const btnDice = document.getElementById('btn-roll-dice');
+            const statusPill = document.getElementById('turn-status-pill');
+            const helperText = document.getElementById('dice-helper-text');
+
+            if (isAnimatingMove) {
+                btnTake.disabled = true;
+                btnTake.classList.add('opacity-50', 'cursor-not-allowed');
+                btnDice.disabled = true;
+                btnDice.classList.add('cursor-not-allowed');
+            } else if (studentState.canRollDice) {
+                // Jawaban benar -> Dadu aktif, Ambil Soal terkunci
+                btnTake.disabled = true;
+                btnTake.classList.add('opacity-50', 'cursor-not-allowed');
+                btnDice.disabled = false;
+                btnDice.classList.remove('cursor-not-allowed');
+                btnDice.classList.add('animate-bounce-slow');
+
+                statusPill.textContent = '🎉 Jawaban Benar! Silakan Kocok Dadu';
+                statusPill.className = 'inline-block text-xs font-bold uppercase tracking-wider px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300 mb-4';
+                helperText.textContent = 'Klik tombol Kocok Dadu 3D untuk melangkahkan pionmu!';
+            } else {
+                // Awal giliran / setelah salah -> Ambil Soal aktif, Dadu terkunci
+                btnTake.disabled = false;
+                btnTake.classList.remove('opacity-50', 'cursor-not-allowed');
+                btnDice.disabled = true;
+                btnDice.classList.add('cursor-not-allowed');
+                btnDice.classList.remove('animate-bounce-slow');
+
+                statusPill.textContent = 'Giliranmu: Ambil Soal Dulu!';
+                statusPill.className = 'inline-block text-xs font-bold uppercase tracking-wider px-3.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 mb-4';
+                helperText.textContent = 'Jawab soal dengan benar untuk membuka kunci dadu';
+            }
+
+            // Render seluruh pion di papan murid agar terlihat juga teman sekelas yang bermain real-time
+            renderPawnsOnLayer('student-pawns-layer', getAllStudents(), studentState.id);
+        }
+
+        function appendStudentFeed(htmlMsg) {
+            const feed = document.getElementById('student-personal-feed');
+            const item = document.createElement('div');
+            item.className = 'bg-slate-50 p-2.5 rounded-xl border border-slate-100 animate-pop';
+            item.innerHTML = htmlMsg;
+            feed.prepend(item);
+        }
+
+        /* --- MEKANIK AMBIL SOAL ACAK TANPA PENGULANGAN & PEMBAHASAN TETAP --- */
+        function openQuizModal() {
+            if (isAnimatingMove || studentState.canRollDice || studentState.isFinished) return;
+            SoundFX.click();
+
+            const allQuestions = getQuestions();
+            // Filter hanya soal yang BELUM pernah dijawab oleh siswa ini (baik benar maupun salah)
+            const remaining = allQuestions.filter(q => !studentState.answeredQuestionIds.includes(q.id));
+
+            if (remaining.length === 0) {
+                endStudentGame('Selesai', '📚 Semua Soal di Bank Soal Telah Selesai Dikerjakan!');
+                return;
+            }
+
+            // Pilih 1 soal secara acak dari daftar yang belum pernah dijawab
+            currentActiveQuestion = remaining[Math.floor(Math.random() * remaining.length)];
+
+            // Update status real-time ke Guru
+            studentState.status = 'Sedang Menjawab Soal';
+            saveStudentRecord(studentState);
+
+            // Isi UI Modal Soal
+            const modal = document.getElementById('modal-student-quiz');
+            document.getElementById('quiz-modal-number').textContent = `Soal tersisa: ${remaining.length}/${allQuestions.length}`;
+            document.getElementById('quiz-modal-question').textContent = currentActiveQuestion.question;
+
+            const feedbackBox = document.getElementById('quiz-modal-feedback');
+            feedbackBox.classList.add('hidden');
+            document.getElementById('quiz-modal-close-btn').classList.add('hidden');
+
+            const optionsContainer = document.getElementById('quiz-modal-options');
+            optionsContainer.innerHTML = ['A', 'B', 'C', 'D', 'E'].map(letter => `
+                <button type="button" onclick="submitQuizAnswer('${letter}')" id="quiz-opt-btn-${letter}"
+                    class="quiz-opt-btn w-full text-left p-3.5 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50/60 transition flex items-center gap-3 group">
+                    <span class="w-9 h-9 rounded-xl bg-slate-100 group-hover:bg-indigo-600 group-hover:text-white font-bold text-slate-700 flex items-center justify-center text-sm shrink-0 transition">
+                        ${letter}
+                    </span>
+                    <span class="text-sm font-semibold text-slate-800">${escapeHTML(currentActiveQuestion.options[letter] || '')}</span>
+                </button>
+            `).join('');
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function submitQuizAnswer(selectedLetter) {
+            if (!currentActiveQuestion) return;
+
+            // Kunci semua tombol opsi agar tidak diklik ganda
+            document.querySelectorAll('.quiz-opt-btn').forEach(btn => {
+                btn.disabled = true;
+                btn.classList.remove('hover:border-indigo-500', 'hover:bg-indigo-50/60');
+            });
+
+            const correctLetter = currentActiveQuestion.answer;
+            const isCorrect = selectedLetter === correctLetter;
+
+            // Catat ID soal ke daftar soal yang sudah dikerjakan agar TIDAK pernah muncul lagi
+            if (!studentState.answeredQuestionIds.includes(currentActiveQuestion.id)) {
+                studentState.answeredQuestionIds.push(currentActiveQuestion.id);
+            }
+
+            const feedbackBox = document.getElementById('quiz-modal-feedback');
+            const closeBtn = document.getElementById('quiz-modal-close-btn');
+            feedbackBox.classList.remove('hidden');
+            closeBtn.classList.remove('hidden');
+
+            const selectedBtn = document.getElementById(`quiz-opt-btn-${selectedLetter}`);
+            const correctBtn = document.getElementById(`quiz-opt-btn-${correctLetter}`);
+            const explanationText = currentActiveQuestion.explanation || 'Tidak ada pembahasan tambahan untuk soal ini.';
+
+            if (isCorrect) {
+                SoundFX.correct();
+                selectedBtn.className = 'quiz-opt-btn w-full text-left p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 flex items-center gap-3';
+                
+                studentState.score += 10;
+                studentState.correct += 1;
+                studentState.consecutiveWrongs = 0; // Reset hitungan salah berturut-turut saat menjawab benar
+                studentState.canRollDice = true;
+                studentState.status = 'Mengocok Dadu';
+                saveStudentRecord(studentState);
+
+                pushActivityLog(`${studentState.name} menjawab BENAR (+10 poin) & siap mengocok dadu!`, 'success');
+                appendStudentFeed(`✅ <strong>Jawaban Benar!</strong> (+10 poin). Sekarang klik <strong>Kocok Dadu</strong>.`);
+
+                feedbackBox.className = 'rounded-2xl p-4 sm:p-5 mb-5 text-sm leading-relaxed bg-emerald-50 border-2 border-emerald-200 text-emerald-950';
+                feedbackBox.innerHTML = `
+                    <div class="font-bold text-base text-emerald-700 mb-1.5 flex items-center gap-2">
+                        <span>🎉 Hebat! Jawaban Kamu Benar (+10 Poin)</span>
+                    </div>
+                    <div class="bg-white/90 border border-emerald-200/80 rounded-xl p-3 text-xs sm:text-sm text-slate-700 mb-2">
+                        <span class="font-bold text-emerald-800 block mb-0.5">💡 Penjelasan / Pembahasan:</span>
+                        ${escapeHTML(explanationText)}
+                    </div>
+                    <p class="text-xs font-semibold text-emerald-800">Tombol <strong>Kocok Dadu</strong> sudah terbuka. Klik tombol di bawah untuk melangkah!</p>
+                `;
+                closeBtn.textContent = 'Tutup & Kocok Dadu 🎲';
+                closeBtn.className = 'w-full sm:w-auto px-6 py-3.5 rounded-xl font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-lg shadow-emerald-200 transition';
+            } else {
+                SoundFX.wrong();
+                selectedBtn.className = 'quiz-opt-btn w-full text-left p-3.5 rounded-2xl border-2 border-rose-500 bg-rose-50 flex items-center gap-3';
+                if (correctBtn) {
+                    correctBtn.className = 'quiz-opt-btn w-full text-left p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50/80 flex items-center gap-3';
+                }
+
+                studentState.wrong += 1;
+                studentState.consecutiveWrongs = (studentState.consecutiveWrongs || 0) + 1;
+                studentState.canRollDice = false;
+                studentState.status = 'Siap Mengambil Soal';
+
+                const wrongsRule = studentState.wrongsPerLife || getSettings().wrongsPerLife || 3;
+                const lostLifeNow = (studentState.consecutiveWrongs >= wrongsRule);
+                if (lostLifeNow) {
+                    studentState.lives = Math.max(0, (typeof studentState.lives === 'number' ? studentState.lives : 3) - 1);
+                    studentState.consecutiveWrongs = 0; // Reset setelah nyawa berkurang
+                }
+
+                saveStudentRecord(studentState);
+
+                let lifeAlertHtml = '';
+                if (lostLifeNow) {
+                    pushActivityLog(`${studentState.name} menjawab salah ${wrongsRule}x berturut-turut & kehilangan 1 nyawa (Sisa nyawa: ${studentState.lives}/3).`, 'danger');
+                    appendStudentFeed(`💔 <strong>Salah ${wrongsRule}x berturut-turut!</strong> 1 nyawa gugur (Sisa nyawa: <strong>${studentState.lives}/3</strong>).`);
+                    lifeAlertHtml = `
+                        <div class="bg-rose-100 border border-rose-300 rounded-xl p-2.5 text-xs font-bold text-rose-800 mb-2">
+                            💔 Kamu menjawab salah ${wrongsRule} kali berturut-turut! 1 Nyawa gugur (Sisa nyawa: ${studentState.lives}/3).
+                        </div>
+                    `;
+                } else {
+                    pushActivityLog(`${studentState.name} menjawab kurang tepat (Salah berturut-turut: ${studentState.consecutiveWrongs}/${wrongsRule}).`, 'danger');
+                    appendStudentFeed(`❌ <strong>Jawaban Salah (${studentState.consecutiveWrongs}/${wrongsRule}).</strong> Kunci: <strong>${correctLetter}</strong>. Jawab benar di soal berikutnya untuk menyelamatkan nyawa!`);
+                }
+
+                const correctOptionText = currentActiveQuestion.options[correctLetter] || '';
+                feedbackBox.className = 'rounded-2xl p-4 sm:p-5 mb-5 text-sm leading-relaxed bg-rose-50 border-2 border-rose-200 text-rose-950';
+                feedbackBox.innerHTML = `
+                    <div class="font-bold text-base text-rose-700 mb-1.5 flex items-center gap-2">
+                        <span>😅 Yah, Jawaban Kurang Tepat!</span>
+                    </div>
+                    ${lifeAlertHtml}
+                    <p class="text-xs sm:text-sm mb-2">Kunci jawaban yang benar: <strong class="text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded">${correctLetter}. ${escapeHTML(correctOptionText)}</strong></p>
+                    <div class="bg-white/95 border border-rose-200/80 rounded-xl p-3 text-xs sm:text-sm text-slate-700 mb-2">
+                        <span class="font-bold text-indigo-700 block mb-0.5">💡 Penjelasan / Pembahasan:</span>
+                        ${escapeHTML(explanationText)}
+                    </div>
+                    <p class="text-xs font-semibold text-rose-800">${studentState.lives <= 0 ? 'Semua nyawamu telah habis!' : 'Tombol Kocok Dadu tetap terkunci. Ambil soal baru untuk mencoba lagi!'}</p>
+                `;
+                closeBtn.textContent = studentState.lives <= 0 ? 'Lihat Hasil Akhir →' : 'Tutup & Ambil Soal Lagi →';
+                closeBtn.className = 'w-full sm:w-auto px-6 py-3.5 rounded-xl font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-200 transition';
+            }
+
+            updateStudentGameUI();
+        }
+
+        function closeQuizModal() {
+            SoundFX.click();
+            const modal = document.getElementById('modal-student-quiz');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            currentActiveQuestion = null;
+
+            // Cek jika seluruh nyawa habis
+            if (typeof studentState.lives === 'number' && studentState.lives <= 0) {
+                endStudentGame('Nyawa Habis', '💔 Kesempatan Habis! Seluruh 3 Nyawamu Telah Gugur.');
+                return;
+            }
+
+            // Cek jika jawaban salah dan seluruh soal di bank soal sudah habis dikerjakan
+            const totalQuestions = getQuestions().length;
+            if (!studentState.canRollDice && studentState.answeredQuestionIds.length >= totalQuestions) {
+                endStudentGame('Selesai', '📚 Semua Soal di Bank Soal Telah Selesai Dikerjakan!');
+            }
+        }
+
+        /* --- MEKANIK KOCOK DADU KUBUS 3D & PERGERAKAN PION BERTAHAP --- */
+        const DICE_ROTATIONS = {
+            1: 'rotateX(-12deg) rotateY(15deg)',
+            2: 'rotateX(-12deg) rotateY(-75deg)',
+            3: 'rotateX(-12deg) rotateY(195deg)',
+            4: 'rotateX(-12deg) rotateY(105deg)',
+            5: 'rotateX(-102deg) rotateY(15deg)',
+            6: 'rotateX(78deg) rotateY(15deg)'
+        };
+
+        async function rollDiceAndMove() {
+            if (!studentState.canRollDice || isAnimatingMove || studentState.isFinished) return;
+
+            isAnimatingMove = true;
+            studentState.canRollDice = false;
+            updateStudentGameUI();
+
+            SoundFX.dice();
+            const cubeEl = document.getElementById('dice-cube-3d');
+            const badgeEl = document.getElementById('dice-result-badge');
+            cubeEl.classList.add('rolling');
+            badgeEl.textContent = '🎲 Mengocok Dadu 3D...';
+
+            const finalDice = Math.floor(Math.random() * 6) + 1;
+
+            // Putar kubus 3D selama 750ms lalu mendarat tepat pada sisi angka dadu
+            await new Promise(resolve => {
+                setTimeout(() => {
+                    cubeEl.classList.remove('rolling');
+                    cubeEl.style.transform = DICE_ROTATIONS[finalDice];
+                    badgeEl.textContent = `🎯 Angka Dadu: ${finalDice}`;
+                    resolve();
+                }, 750);
+            });
+
+            showToast(`Dadu 3D mendarat di angka ${finalDice}! Melangkah ${finalDice} kotak...`, 'info');
+
+            // Gerakkan pion langkah demi langkah hingga kotak target (maksimal 100)
+            const targetPos = Math.min(TOTAL_CELLS, studentState.position + finalDice);
+            for (let step = studentState.position + 1; step <= targetPos; step++) {
+                studentState.position = step;
+                SoundFX.step();
+                saveStudentRecord(studentState);
+                updateStudentGameUI();
+                await new Promise(r => setTimeout(r, 240));
+            }
+
+            let moveSummary = `${studentState.name} mengocok dadu (${finalDice}) & maju ke kotak ${studentState.position}`;
+
+            // Cek Interaksi Tangga atau Ular
+            if (LADDERS[studentState.position]) {
+                const topPos = LADDERS[studentState.position];
+                await new Promise(r => setTimeout(r, 250));
+                SoundFX.ladder();
+                studentState.position = topPos;
+                saveStudentRecord(studentState);
+                updateStudentGameUI();
+
+                showToast(`🪜 Hore! Naik tangga ke kotak ${topPos}!`, 'success');
+                appendStudentFeed(`🪜 <strong>Naik Tangga!</strong> Meluncur naik ke kotak <strong>${topPos}</strong>!`);
+                pushActivityLog(`${studentState.name} naik tangga ke kotak ${topPos}!`, 'bonus');
+            } else if (SNAKES[studentState.position]) {
+                const tailPos = SNAKES[studentState.position];
+                await new Promise(r => setTimeout(r, 250));
+                SoundFX.snake();
+                studentState.position = tailPos;
+                saveStudentRecord(studentState);
+                updateStudentGameUI();
+
+                showToast(`🐍 Ups! Terkena ular, turun ke kotak ${tailPos}.`, 'warning');
+                appendStudentFeed(`🐍 <strong>Terkena Ular!</strong> Turun ke kotak <strong>${tailPos}</strong>. Tetap semangat!`);
+                pushActivityLog(`${studentState.name} terkena ular & turun ke kotak ${tailPos}.`, 'danger');
+            } else {
+                appendStudentFeed(`🎲 Dadu keluar <strong>${finalDice}</strong>, pion maju ke kotak <strong>${studentState.position}</strong>.`);
+                pushActivityLog(moveSummary, 'info');
+            }
+
+            isAnimatingMove = false;
+
+            // Cek Kondisi Selesai (Mencapai kotak 100 atau semua soal telah dikerjakan)
+            const totalQuestions = getQuestions().length;
+            if (studentState.position >= TOTAL_CELLS) {
+                endStudentGame('Selesai', '🏁 Selamat! Kamu Berhasil Mencapai Kotak 100!');
+                return;
+            }
+            if (studentState.answeredQuestionIds.length >= totalQuestions) {
+                endStudentGame('Selesai', '📚 Semua Soal di Bank Soal Telah Selesai Dikerjakan!');
+                return;
+            }
+
+            studentState.status = 'Siap Mengambil Soal';
+            saveStudentRecord(studentState);
+            updateStudentGameUI();
+        }
+
+        function endStudentGame(finalStatus, reasonBanner) {
+            if (studentState.isFinished) return;
+            studentState.isFinished = true;
+            studentState.status = finalStatus;
+            studentState.canRollDice = false;
+            saveStudentRecord(studentState);
+
+            if (studentTimerInterval) {
+                clearInterval(studentTimerInterval);
+                studentTimerInterval = null;
+            }
+
+            // Tutup modal kuis jika masih terbuka
+            document.getElementById('modal-student-quiz').classList.add('hidden');
+            document.getElementById('modal-student-quiz').classList.remove('flex');
+
+            SoundFX.win();
+            pushActivityLog(`🏆 ${studentState.name} telah menyelesaikan permainan (${finalStatus}) dengan Nilai Akhir ${studentState.score}!`, 'bonus');
+
+            // Tampilkan Layar Ringkasan Hasil Akhir
+            document.getElementById('summary-reason-badge').textContent = reasonBanner;
+            document.getElementById('summary-student-identity').textContent = `${studentState.pawnEmoji} ${studentState.name} • Kelas ${studentState.className} • Absen ${studentState.absen}`;
+            document.getElementById('summary-total-score').textContent = studentState.score;
+            document.getElementById('summary-final-pos').textContent = `Kotak ${studentState.position}`;
+            document.getElementById('summary-correct-count').textContent = studentState.correct;
+            document.getElementById('summary-wrong-count').textContent = studentState.wrong;
+
+            setStudentSubStep('student-step-summary');
+        }
+
+        function finishAndReturnHome() {
+            SoundFX.click();
+            studentState = null;
+            currentStudentId = null;
+            switchMainView('landing');
+        }
+
+        /* =====================================================================
+           9. SINKRONISASI REAL-TIME LINTAS PERANGKAT & EKSPOR GLOBAL EVENT
+        ====================================================================== */
+        function handleRealtimeSync() {
+            if (currentRole === 'teacher') {
+                renderTeacherDashboard();
+            } else if (currentRole === 'student' && studentState && !studentState.isFinished) {
+                renderPawnsOnLayer('student-pawns-layer', getAllStudents(), studentState.id);
+            }
+        }
+
+        // Daftarkan fungsi ke window agar seluruh atribut onclick/onsubmit HTML berjalan mulus di ES Module
+        function downloadStandaloneHTML() {
+            SoundFX.click();
+            const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('File index.html berhasil diunduh ke folder Download!', 'success');
+        }
+
+        Object.assign(window, {
+            SoundFX,
+            downloadStandaloneHTML,
+            openStudentFlow,
+            openTeacherLoginModal,
+            closeTeacherLoginModal,
+            handleTeacherLogin,
+            exitToLanding,
+            switchTeacherTab,
+            renderTeacherDashboard,
+            exportLeaderboardCSV,
+            confirmResetStudents,
+            confirmResetDefaultMaterials,
+            saveMaterial,
+            resetMaterialForm,
+            editMaterial,
+            deleteMaterial,
+            confirmResetDefaultQuestions,
+            saveQuestion,
+            resetQuestionForm,
+            editQuestion,
+            deleteQuestion,
+            saveGameSettings,
+            handleStudentRegister,
+            goToStudyMaterial,
+            startStudentGame,
+            openInGameMaterialModal,
+            closeInGameMaterialModal,
+            openQuizModal,
+            submitQuizAnswer,
+            closeQuizModal,
+            rollDiceAndMove,
+            finishAndReturnHome,
+            applyTeacherRoomCode,
+            copyRoomShareInfo,
+            forceSyncNow,
+            saveCustomCloudConfig,
+            clearCustomCloudConfig
+        });
+
+        // Inisialisasi Aplikasi saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            initCloudSync();
+            switchMainView('landing');
+            // Mulai musik latar lembut pada sentuhan/klik pertama pengguna
+            const unlockAudio = () => {
+                SoundFX.init();
+                window.removeEventListener('pointerdown', unlockAudio);
+                window.removeEventListener('keydown', unlockAudio);
+            };
+            window.addEventListener('pointerdown', unlockAudio);
+            window.addEventListener('keydown', unlockAudio);
+        });
+    </script>
+</body>
+</html>
